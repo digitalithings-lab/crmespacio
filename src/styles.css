@@ -3,9 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  html, body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
   ::selection {
     background-color: #f5dde2;
@@ -20,7 +21,7 @@
 }
 
 /* Entrada suave de cada página al navegar */
-app-dashboard, app-clientes, app-notas, app-biblioteca, app-biblioteca-personal, app-expediente, app-reuniones, app-agenda, app-agenda-ajustes, app-formularios, app-chat-ia-pagina {
+app-dashboard, app-clientes, app-notas, app-biblioteca, app-biblioteca-personal, app-expediente, app-reuniones, app-agenda-ajustes, app-formularios, app-chat-ia-pagina {
   display: block;
   animation: pagina-in 0.35s ease-out both;
 }

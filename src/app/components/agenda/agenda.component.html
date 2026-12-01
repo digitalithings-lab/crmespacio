@@ -132,9 +132,9 @@
 </section>
 
 <!-- Detalle de la cita -->
-<div *ngIf="abierta as c" class="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Detalle de la cita">
+<div *ngIf="abierta as c" class="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true" aria-label="Detalle de la cita">
   <div class="fixed inset-0 bg-zinc-900/40 backdrop-blur-[1px]" (click)="cerrar()"></div>
-  <aside class="animate-fade-in relative z-10 flex h-[100dvh] w-full max-w-lg flex-col overflow-y-auto bg-zinc-50 shadow-2xl">
+  <aside class="relative z-10 flex h-[100dvh] w-full max-w-lg flex-col overflow-y-auto bg-zinc-50 shadow-2xl">
     <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white px-5 py-4">
       <div class="min-w-0">
         <p class="truncate font-extrabold">{{ nombreCita(c) }}</p>
