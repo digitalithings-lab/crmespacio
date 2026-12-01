@@ -20,6 +20,13 @@ export class LayoutComponent implements OnInit, OnDestroy {
   public buscando = false
   private opciones: OpcionCliente[] | null = null
   private sub?: Subscription
+  private timerNotif?: any
+
+  // Notificaciones de la campanita (agendas nuevas y canceladas)
+  public notifAbierta = false
+  public cargandoNotif = false
+  public notificaciones: { clave: string; tipo: 'nueva' | 'cancelada'; paciente: string; fecha: string; vista: boolean }[] = []
+  private vistasNotif = new Set<string>(JSON.parse(localStorage.getItem('ev_notif_vistas') || '[]'))
 
   constructor(private router: Router, private auth: AuthService, private clientes: ServiceclientesService) {}
 
@@ -46,10 +53,72 @@ export class LayoutComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // En el teléfono el menú se cierra solo al llegar a otra página
-    this.sub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => this.cerrarMenu())
+    this.sub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
+      this.cerrarMenu()
+      this.notifAbierta = false
+    })
+    this.cargarNotificaciones()
+    this.timerNotif = setInterval(() => this.cargarNotificaciones(), 120_000)
   }
 
-  ngOnDestroy(): void { this.sub?.unsubscribe() }
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe()
+    if (this.timerNotif) clearInterval(this.timerNotif)
+  }
+
+  get notifSinLeer(): number {
+    return this.notificaciones.filter(n => !n.vista).length
+  }
+
+  alternarNotif() {
+    this.notifAbierta = !this.notifAbierta
+    if (this.notifAbierta) this.cargarNotificaciones()
+  }
+
+  cargarNotificaciones() {
+    const ahora = new Date()
+    const desde = new Date(ahora.getTime() - 14 * 86_400_000)
+    const hasta = new Date(ahora.getTime() + 45 * 86_400_000)
+    this.cargandoNotif = this.notificaciones.length === 0
+    this.clientes.obtenerAgenda(desde, hasta).subscribe({
+      next: (resp: any) => {
+        this.cargandoNotif = false
+        const citas: any[] = resp?.data ?? []
+        const items: { clave: string; tipo: 'nueva' | 'cancelada'; paciente: string; fecha: string; vista: boolean; orden: number }[] = []
+        for (const c of citas) {
+          if (c.status !== 'REQUESTED' && c.status !== 'CANCELLED') continue
+          const clave = `${c.id}:${c.status}`
+          items.push({
+            clave,
+            tipo: c.status === 'REQUESTED' ? 'nueva' : 'cancelada',
+            paciente: c.patient?.fullName || 'Paciente',
+            fecha: c.startsAt,
+            vista: this.vistasNotif.has(clave),
+            orden: new Date(c.startsAt).getTime(),
+          })
+        }
+        items.sort((a, b) => (a.tipo === b.tipo ? b.orden - a.orden : a.tipo === 'nueva' ? -1 : 1))
+        this.notificaciones = items.slice(0, 20)
+      },
+      error: () => { this.cargandoNotif = false }
+    })
+  }
+
+  abrirNotif(n: { clave: string; vista: boolean }) {
+    n.vista = true
+    this.vistasNotif.add(n.clave)
+    localStorage.setItem('ev_notif_vistas', JSON.stringify([...this.vistasNotif].slice(-200)))
+    this.notifAbierta = false
+    this.router.navigate(['/agenda'])
+  }
+
+  marcarTodasVistas() {
+    for (const n of this.notificaciones) {
+      n.vista = true
+      this.vistasNotif.add(n.clave)
+    }
+    localStorage.setItem('ev_notif_vistas', JSON.stringify([...this.vistasNotif].slice(-200)))
+  }
 
   // El menú móvil es un checkbox (sin JS): desmarcarlo lo cierra
   cerrarMenu() {

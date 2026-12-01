@@ -20,9 +20,16 @@
 }
 
 /* Entrada suave de cada página al navegar */
-app-dashboard, app-clientes, app-notas, app-biblioteca, app-biblioteca-personal, app-expediente, app-reuniones, app-agenda, app-agenda-ajustes, app-formularios, app-chat-ia {
+app-dashboard, app-clientes, app-notas, app-biblioteca, app-biblioteca-personal, app-expediente, app-reuniones, app-agenda, app-agenda-ajustes, app-formularios, app-chat-ia-pagina {
   display: block;
   animation: pagina-in 0.35s ease-out both;
+}
+
+/* El contenedor del chat debe ocupar 100% de su caja sin desbordarse */
+app-chat-ia {
+  display: block;
+  height: 100%;
+  min-height: 0;
 }
 @keyframes pagina-in {
   from { opacity: 0; transform: translateY(8px); }
