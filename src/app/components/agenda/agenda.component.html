@@ -55,26 +55,29 @@
 
     <ul class="mt-3 space-y-3">
       <li *ngFor="let c of citasDelDia; let i = index" class="relative">
-        <button type="button" (click)="abrir(c)" class="animate-fade-up group w-full rounded-2xl border border-zinc-200 bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        <div (click)="abrir(c)" role="button" tabindex="0" (keydown.enter)="abrir(c)"
+          class="animate-fade-up group w-full cursor-pointer rounded-2xl border border-zinc-200 bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           [class.opacity-60]="c.status === 'CANCELLED'" [style.animation-delay.ms]="(i < 8 ? i : 8) * 40">
           <div class="flex items-center justify-between gap-2">
             <span class="text-sm font-extrabold tracking-tight">{{ c.startsAt | date: 'HH:mm' }} <span class="font-medium text-zinc-400">– {{ c.endsAt | date: 'HH:mm' }}</span></span>
             <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="estado(c).clase">{{ estado(c).texto }}</span>
           </div>
           <p class="mt-2 truncate font-semibold" [class.line-through]="c.status === 'CANCELLED'">{{ nombreCita(c) }}</p>
-          <div class="mt-2 flex flex-wrap items-center gap-2 pr-24 text-xs">
-            <span class="rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
-            <span *ngIf="c.cobro" class="inline-flex items-center gap-1 font-semibold" [ngClass]="c.cobro.estado === 'pagado' ? 'text-emerald-700' : 'text-amber-700'">
-              <i class="ph" [ngClass]="c.cobro.estado === 'pagado' ? 'ph-check-circle' : 'ph-clock'"></i> {{ c.cobro.estado === 'pagado' ? 'Pagado' : 'No pagado' }}
-            </span>
-            <span *ngIf="!c.cobro" class="text-zinc-400">Sin cobro</span>
-            <span *ngIf="incompleta(c)" class="inline-flex items-center gap-1 font-semibold text-amber-700"><i class="ph ph-warning"></i> Datos por completar</span>
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
+              <span *ngIf="c.cobro" class="inline-flex items-center gap-1 font-semibold" [ngClass]="c.cobro.estado === 'pagado' ? 'text-emerald-700' : 'text-amber-700'">
+                <i class="ph" [ngClass]="c.cobro.estado === 'pagado' ? 'ph-check-circle' : 'ph-clock'"></i> {{ c.cobro.estado === 'pagado' ? 'Pagado' : 'No pagado' }}
+              </span>
+              <span *ngIf="!c.cobro" class="text-zinc-400">Sin cobro</span>
+              <span *ngIf="incompleta(c)" class="inline-flex items-center gap-1 font-semibold text-amber-700"><i class="ph ph-warning"></i> Datos por completar</span>
+            </div>
+            <a *ngIf="expediente(c) as exp" [routerLink]="['/clientes', exp]" (click)="$event.stopPropagation()" [attr.aria-label]="'Ver el detalle de ' + nombreCita(c)"
+              class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+              Ver cliente <i class="ph ph-arrow-right"></i>
+            </a>
           </div>
-        </button>
-        <a *ngIf="expediente(c) as exp" [routerLink]="['/clientes', exp]" [attr.aria-label]="'Ver el detalle de ' + nombreCita(c)"
-          class="absolute bottom-3 right-4 z-10 inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-          Ver cliente <i class="ph ph-arrow-right"></i>
-        </a>
+        </div>
       </li>
     </ul>
   </div>
@@ -219,8 +222,8 @@
             <i class="ph ph-warning text-sm"></i><span>Falta: {{ p.faltan.join(', ') }}</span>
           </p>
 
-          <dl *ngIf="editando !== p.rol" class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-            <div class="col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Correo</dt><dd class="break-all font-medium" [class.text-amber-700]="!p.correo">{{ p.correo || 'Falta' }}</dd></div>
+          <dl *ngIf="editando !== p.rol" class="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Correo</dt><dd class="break-all font-medium" [class.text-amber-700]="!p.correo">{{ p.correo || 'Falta' }}</dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Teléfono</dt><dd class="font-medium" [class.text-amber-700]="!p.telefono">{{ p.telefono || 'Falta' }}</dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Cédula</dt><dd class="font-medium" [class.text-amber-700]="!p.cedula">{{ p.cedula || 'Falta' }}</dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Edad</dt><dd class="font-medium" [class.text-amber-700]="p.edad == null">{{ p.edad != null ? p.edad + ' años' : 'Falta' }}</dd></div>
@@ -309,12 +312,12 @@
         <div *ngIf="!c.cobro" class="rounded-2xl border-2 border-dashed border-zinc-300 bg-white p-4">
           <p class="text-sm font-semibold">Esta cita aún no tiene cobro</p>
           <ng-container *ngIf="expediente(c); else sinCliente">
-            <div class="mt-3 flex items-end gap-2">
-              <div class="flex-1">
+            <div class="mt-3 flex flex-wrap items-end gap-2 sm:flex-nowrap">
+              <div class="min-w-0 flex-1">
                 <label for="a-monto" class="mb-1.5 block text-xs font-semibold text-zinc-500">Monto (USD · {{ c.modality === 'IN_PERSON' ? 'presencial' : 'virtual' }})</label>
                 <input id="a-monto" name="a-monto" [(ngModel)]="montoCobro" type="number" min="0" step="0.01" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
               </div>
-              <button type="button" (click)="crearCobro(c)" [disabled]="ocupado" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 active:scale-95 disabled:opacity-60"><i class="ph" [ngClass]="ocupado ? 'ph-spinner animate-spin' : 'ph-plus'"></i> Crear cobro</button>
+              <button type="button" (click)="crearCobro(c)" [disabled]="ocupado" class="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 active:scale-95 disabled:opacity-60 sm:w-auto"><i class="ph" [ngClass]="ocupado ? 'ph-spinner animate-spin' : 'ph-plus'"></i> Crear cobro</button>
             </div>
           </ng-container>
           <ng-template #sinCliente><p class="mt-1 text-xs text-zinc-500">Primero registra al cliente en el CRM con el botón de arriba.</p></ng-template>
