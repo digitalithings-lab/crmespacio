@@ -32,8 +32,8 @@ app-chat-ia {
   min-height: 0;
 }
 @keyframes pagina-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 /* Respeta a quien prefiere menos movimiento */
