@@ -141,6 +141,12 @@ export class AgendaComponent implements OnInit {
     return this.citas.filter(c => clave(new Date(c.startsAt)) === this.seleccionado)
   }
 
+  get citasPorConfirmar(): CitaAgenda[] {
+    return this.citas
+      .filter(c => c.status === 'REQUESTED')
+      .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+  }
+
   get fechaSeleccionada(): Date {
     const [y, m, d] = this.seleccionado.split('-').map(Number)
     return new Date(y, m - 1, d)
