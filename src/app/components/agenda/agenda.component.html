@@ -414,7 +414,7 @@
           <p *ngIf="!cargandoSlots && formNueva.fecha && slotsDia.length === 0" class="text-sm text-zinc-500">No hay horas libres ese día. Prueba otra fecha o marca "Fuera del horario de atención".</p>
           <div class="flex flex-wrap gap-2">
             <button *ngFor="let s of slotsDia" type="button" (click)="formNueva.slot = s.startsAt" class="rounded-lg border px-3 py-1.5 text-sm font-semibold transition active:scale-95"
-              [ngClass]="formNueva.slot === s.startsAt ? 'border-brand-700 bg-brand-700 text-white' : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'">{{ s.label }}</button>
+              [ngClass]="formNueva.slot === s.startsAt ? 'border-brand-700 bg-brand-700 text-white' : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'">{{ s.startsAt | date: 'h:mm a' }}</button>
           </div>
         </div>
 
