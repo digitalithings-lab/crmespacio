@@ -346,4 +346,7 @@ export class ServiceclientesService {
   descargarFormularioPdf(id: string): Observable<Blob> {
     return this.http.get(`${api}/formularios/${id}/pdf`, { responseType: 'blob' })
   }
+  descargarPlantillaPdf(id: string): Observable<Blob> {
+    return this.http.get(`${api}/plantillas/${id}/pdf`, { responseType: 'blob' })
+  }
 }

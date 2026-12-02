@@ -132,10 +132,11 @@ export class FormulariosComponent implements OnInit {
   }
 
   public descargandoPdf: Record<string, boolean> = {}
-  descargarPdf(f: any) {
+  descargarPdf(f: any, esPlantilla = false) {
     if (!f?.id || this.descargandoPdf[f.id]) return
     this.descargandoPdf[f.id] = true
-    this.service.descargarFormularioPdf(f.id).subscribe({
+    const req$ = esPlantilla ? this.service.descargarPlantillaPdf(f.id) : this.service.descargarFormularioPdf(f.id)
+    req$.subscribe({
       next: (blob) => {
         this.descargandoPdf[f.id] = false
         const url = URL.createObjectURL(blob)
