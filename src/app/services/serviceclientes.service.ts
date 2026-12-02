@@ -322,4 +322,28 @@ export class ServiceclientesService {
   listarArchivos(idexpediente?: string): Observable<any> {
     return this.http.get<any>(idexpediente ? `${api}/archivos/${idexpediente}` : `${api}/archivos`)
   }
+
+  // ---- Perfil, firma digital, constancias y formulario PDF ----
+  verPerfil(): Observable<any> {
+    return this.http.get<any>(`${api}/perfil`)
+  }
+  actualizarPerfil(data: { nombre?: string; apellido?: string; titulo_profesional?: string }): Observable<any> {
+    return this.http.patch<any>(`${api}/perfil`, data)
+  }
+  subirFirmaPerfil(archivo: File): Observable<any> {
+    const form = new FormData()
+    form.append('archivo', archivo)
+    return this.http.post<any>(`${api}/perfil/firma`, form)
+  }
+  subirMembretePerfil(archivo: File): Observable<any> {
+    const form = new FormData()
+    form.append('archivo', archivo)
+    return this.http.post<any>(`${api}/perfil/membrete`, form)
+  }
+  exportarConstanciaPdf(idexpediente: string, body: { tipo?: string; titulo?: string; texto?: string; fecha?: string }): Observable<Blob> {
+    return this.http.post(`${api}/cliente/${idexpediente}/constancia/pdf`, body, { responseType: 'blob' })
+  }
+  descargarFormularioPdf(id: string): Observable<Blob> {
+    return this.http.get(`${api}/formularios/${id}/pdf`, { responseType: 'blob' })
+  }
 }

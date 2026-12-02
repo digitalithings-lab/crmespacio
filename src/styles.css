@@ -21,7 +21,7 @@
 }
 
 /* Entrada suave de cada página al navegar */
-app-dashboard, app-clientes, app-notas, app-biblioteca, app-biblioteca-personal, app-expediente, app-reuniones, app-agenda-ajustes, app-formularios, app-chat-ia-pagina {
+app-dashboard, app-clientes, app-notas, app-biblioteca, app-biblioteca-personal, app-expediente, app-reuniones, app-agenda-ajustes, app-formularios, app-chat-ia-pagina, app-perfil {
   display: block;
   animation: pagina-in 0.35s ease-out both;
 }

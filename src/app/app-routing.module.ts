@@ -12,6 +12,7 @@ import { ReunionesComponent } from './components/reuniones/reuniones.component';
 import { SalaComponent } from './components/sala/sala.component';
 import { AgendaComponent } from './components/agenda/agenda.component';
 import { AgendaAjustesComponent } from './components/agenda-ajustes/agenda-ajustes.component';
+import { PerfilComponent } from './components/perfil/perfil.component';
 import { FormularioPublicoComponent } from './components/formulario-publico/formulario-publico.component';
 import { FormulariosComponent } from './components/formularios/formularios.component';
 import { NotasComponent } from './components/notas/notas.component';
@@ -43,6 +44,7 @@ const routes: Routes = [
       { path: 'formularios', component: FormulariosComponent },
       { path: 'reuniones', component: ReunionesComponent },
       { path: 'chat-ia', component: ChatIaPaginaComponent },
+      { path: 'perfil', component: PerfilComponent },
       {path:'crearcuenta',component:CrearcuentaComponent}
     ],
   },

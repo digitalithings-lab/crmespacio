@@ -534,4 +534,78 @@ export class ExpedienteComponent implements OnInit, OnDestroy {
 
   icono(nombre: string) { return iconoArchivo(nombre) }
   tamano(bytes: number | null) { return formatoTamano(bytes) }
+
+  // ---- Constancias / Informes PDF ----
+  public modalConstancia = false
+  public generandoConstancia = false
+  public formConstancia = { tipo: 'asistencia', titulo: 'Constancia de Asistencia Psicológica', texto: '', fecha: '' }
+
+  abrirConstancia() {
+    const hoy = new Date().toLocaleDateString('es-PA', { day: '2-digit', month: 'long', year: 'numeric' })
+    const nom = this.nombreGrupo()
+    this.formConstancia = {
+      tipo: 'asistencia',
+      titulo: 'Constancia de Asistencia Psicológica',
+      fecha: hoy,
+      texto: `Por medio de la presente se hace constar que ${nom} asistió a sesión de atención psicológica el ${hoy}.\n\nSe expide la presente constancia a solicitud de la parte interesada para los fines que estime convenientes.`,
+    }
+    this.modalConstancia = true
+  }
+
+  cambiarTipoConstancia() {
+    const nom = this.nombreGrupo()
+    const hoy = this.formConstancia.fecha || new Date().toLocaleDateString('es-PA', { day: '2-digit', month: 'long', year: 'numeric' })
+    if (this.formConstancia.tipo === 'informe') {
+      this.formConstancia.titulo = 'Informe Psicológico Clínico'
+      this.formConstancia.texto = `Por medio de la presente se deja constancia del proceso de atención psicológica brindado a ${nom}, quien acude a seguimiento clínico en este consultorio.\n\nSe expide el presente informe a solicitud de la parte interesada para los fines que estime convenientes.`
+    } else {
+      this.formConstancia.titulo = 'Constancia de Asistencia Psicológica'
+      this.formConstancia.texto = `Por medio de la presente se hace constar que ${nom} asistió a sesión de atención psicológica el ${hoy}.\n\nSe expide la presente constancia a solicitud de la parte interesada para los fines que estime convenientes.`
+    }
+  }
+
+  descargarConstanciaPdf() {
+    if (this.generandoConstancia) return
+    this.generandoConstancia = true
+    this.service.exportarConstanciaPdf(this.id, this.formConstancia).subscribe({
+      next: (blob) => {
+        this.generandoConstancia = false
+        this.descargarBlob(blob, `${this.formConstancia.tipo === 'informe' ? 'Informe' : 'Constancia'}-${this.nombreGrupo().replace(/\s+/g, '_')}.pdf`)
+        this.modalConstancia = false
+        this.toast.success('PDF descargado')
+      },
+      error: (err) => {
+        this.generandoConstancia = false
+        this.toast.error(err?.error?.message || 'No se pudo generar el PDF')
+      }
+    })
+  }
+
+  // ---- Descargar formulario en PDF ----
+  public descargandoFormPdf: Record<string, boolean> = {}
+
+  descargarFormPdf(f: any) {
+    if (!f?.id || this.descargandoFormPdf[f.id]) return
+    this.descargandoFormPdf[f.id] = true
+    this.service.descargarFormularioPdf(f.id).subscribe({
+      next: (blob) => {
+        this.descargandoFormPdf[f.id] = false
+        const slug = String(f.titulo || 'Formulario').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40)
+        this.descargarBlob(blob, `Formulario-${slug}.pdf`)
+      },
+      error: () => {
+        this.descargandoFormPdf[f.id] = false
+        this.toast.error('No se pudo generar el PDF del formulario')
+      }
+    })
+  }
+
+  private descargarBlob(blob: Blob, nombre: string) {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = nombre
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }

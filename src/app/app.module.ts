@@ -33,6 +33,7 @@ import { BuscadorClienteComponent } from './components/buscador-cliente/buscador
 import { FiltroClienteComponent } from './components/filtro-cliente/filtro-cliente.component';
 import { SalaComponent } from './components/sala/sala.component';
 import { TarjetaNotaComponent } from './components/tarjeta-nota/tarjeta-nota.component';
+import { PerfilComponent } from './components/perfil/perfil.component';
 
 registerLocaleData(localeEs)
 
@@ -62,6 +63,7 @@ registerLocaleData(localeEs)
     ConstructorFormularioComponent,
     BuscadorClienteComponent,
     FiltroClienteComponent,
+    PerfilComponent,
   ],
   imports: [
     BrowserModule,

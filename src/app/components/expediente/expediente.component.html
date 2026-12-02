@@ -37,9 +37,14 @@
         <span>Expediente <strong class="font-semibold text-zinc-700">#{{ cliente.idexpediente | slice:0:8 }}</strong></span>
       </div>
     </div>
-    <button type="button" (click)="nuevaNota()" class="inline-flex w-full items-center justify-center gap-2 rounded-xl sm:w-auto bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-brand-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30">
-      <i class="ph ph-note-pencil text-base"></i> Nueva nota
-    </button>
+    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+      <button type="button" (click)="abrirConstancia()" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition hover:bg-zinc-50 active:scale-[0.98] sm:flex-none">
+        <i class="ph ph-file-pdf text-base text-brand-700"></i> Constancia PDF
+      </button>
+      <button type="button" (click)="nuevaNota()" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl sm:flex-none bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-brand-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30">
+        <i class="ph ph-note-pencil text-base"></i> Nueva nota
+      </button>
+    </div>
   </div>
 
   <!-- Pestañas -->
@@ -461,6 +466,7 @@
           </ng-container>
           <button *ngIf="f.estado === 'abierto'" type="button" (click)="generarUrl(f)" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 active:scale-95">Generar una URL nueva</button>
           <button *ngIf="f.estado === 'enviado'" type="button" (click)="verRespuestas(f)" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 active:scale-95"><i class="ph ph-eye"></i> Ver respuestas</button>
+          <button *ngIf="f.estado === 'enviado'" type="button" (click)="descargarFormPdf(f)" [disabled]="descargandoFormPdf[f.id]" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 active:scale-95 disabled:opacity-60"><i class="ph" [ngClass]="descargandoFormPdf[f.id] ? 'ph-spinner animate-spin' : 'ph-file-pdf'"></i> Descargar PDF</button>
           <button type="button" (click)="guardarComoPlantilla(f)" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 active:scale-95">Guardar como plantilla</button>
           <button type="button" (click)="duplicarForm(f)" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 active:scale-95">{{ f.estado === 'enviado' ? 'Pedir de nuevo (copia)' : 'Duplicar' }}</button>
           <button type="button" (click)="eliminarForm(f)" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-red-50 hover:text-red-600">Eliminar</button>
@@ -480,7 +486,13 @@
       <div class="flex items-center justify-between gap-3 border-b border-zinc-100 px-5 py-4">
         <div class="min-w-0"><h2 class="truncate text-lg font-extrabold tracking-tight">{{ respuestas.formulario.titulo }}</h2>
           <p class="text-xs text-zinc-500">Respondido el {{ respuestas.formulario.respondido_en | date: 'dd/MM/yyyy HH:mm' }}</p></div>
-        <button type="button" (click)="respuestas = null" aria-label="Cerrar" class="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100"><i class="ph ph-x text-lg"></i></button>
+        <div class="flex shrink-0 items-center gap-2">
+          <button type="button" (click)="descargarFormPdf(respuestas.formulario)" [disabled]="descargandoFormPdf[respuestas.formulario.id]"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-800 disabled:opacity-60">
+            <i class="ph" [ngClass]="descargandoFormPdf[respuestas.formulario.id] ? 'ph-spinner animate-spin' : 'ph-file-pdf'"></i> PDF
+          </button>
+          <button type="button" (click)="respuestas = null" aria-label="Cerrar" class="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100"><i class="ph ph-x text-lg"></i></button>
+        </div>
       </div>
       <dl class="flex-1 space-y-4 overflow-y-auto px-5 py-5">
         <div *ngFor="let r of respuestas.respuestas">
@@ -493,6 +505,55 @@
         </div>
       </dl>
     </div>
+  </div>
+
+  <!-- Modal Constancia / Informe PDF -->
+  <div *ngIf="modalConstancia" class="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Constancia PDF">
+    <div class="fixed inset-0 bg-zinc-900/40" (click)="modalConstancia = false"></div>
+    <form (ngSubmit)="descargarConstanciaPdf()" class="relative z-10 flex max-h-[94dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-zinc-100 px-5 py-4">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight">Generar Constancia / Informe PDF</h2>
+          <p class="text-xs text-zinc-500">Se exportará con tu membrete y firma digital configurada en Mi perfil.</p>
+        </div>
+        <button type="button" (click)="modalConstancia = false" aria-label="Cerrar" class="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100"><i class="ph ph-x text-lg"></i></button>
+      </div>
+      <div class="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-zinc-600">Tipo de documento</label>
+            <select name="cTipo" [(ngModel)]="formConstancia.tipo" (ngModelChange)="cambiarTipoConstancia()"
+              class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none">
+              <option value="asistencia">Constancia de asistencia</option>
+              <option value="informe">Informe clínico</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-zinc-600">Fecha de emisión</label>
+            <input name="cFecha" [(ngModel)]="formConstancia.fecha" type="text"
+              class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-zinc-600">Título del documento</label>
+          <input name="cTitulo" [(ngModel)]="formConstancia.titulo" type="text" required
+            class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-zinc-600">Contenido</label>
+          <textarea name="cTexto" [(ngModel)]="formConstancia.texto" rows="6" required
+            class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm leading-relaxed focus:border-brand-600 focus:outline-none"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-zinc-100 px-5 py-4">
+        <button type="button" (click)="modalConstancia = false" class="rounded-xl border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Cancelar</button>
+        <button type="submit" [disabled]="generandoConstancia"
+          class="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
+          <i class="ph" [ngClass]="generandoConstancia ? 'ph-spinner animate-spin' : 'ph-file-pdf'"></i>
+          {{ generandoConstancia ? 'Generando…' : 'Descargar PDF' }}
+        </button>
+      </div>
+    </form>
   </div>
 
 </ng-container>

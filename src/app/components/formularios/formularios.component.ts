@@ -130,4 +130,25 @@ export class FormulariosComponent implements OnInit {
   claseEstado(e: string): string {
     return e === 'enviado' ? 'bg-emerald-100 text-emerald-800' : e === 'abierto' ? 'bg-sky-100 text-sky-800' : e === 'vencido' ? 'bg-amber-100 text-amber-800' : 'bg-zinc-100 text-zinc-600'
   }
+
+  public descargandoPdf: Record<string, boolean> = {}
+  descargarPdf(f: any) {
+    if (!f?.id || this.descargandoPdf[f.id]) return
+    this.descargandoPdf[f.id] = true
+    this.service.descargarFormularioPdf(f.id).subscribe({
+      next: (blob) => {
+        this.descargandoPdf[f.id] = false
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `Formulario-${String(f.titulo || 'Formulario').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40)}.pdf`
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      },
+      error: () => {
+        this.descargandoPdf[f.id] = false
+        this.toast.error('No se pudo generar el PDF del formulario')
+      }
+    })
+  }
 }
