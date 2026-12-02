@@ -56,8 +56,14 @@ export class SalaComponent implements OnInit, OnDestroy {
   private pantalla: MediaStream | null = null
   private pendientes = new Map<string, RTCIceCandidateInit[]>()
 
-  // Audio claro: cancelación de eco, reducción de ruido y volumen automático
-  private audioConstraints: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  // Audio claro para voz: cancelación de eco, reducción de ruido, volumen automático y 48 kHz mono
+  private audioConstraints: MediaTrackConstraints = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    channelCount: { ideal: 1 },
+    sampleRate: { ideal: 48000 }
+  }
 
   // Con STUN solo funciona en la mayoría de redes; el servidor TURN (lo pide el backend) cubre datos móviles y redes restrictivas.
   private rtcConfig: RTCConfiguration = {
@@ -125,6 +131,7 @@ export class SalaComponent implements OnInit, OnDestroy {
       try {
         const stream = await navigator.mediaDevices.getUserMedia(c)
         this.local = stream
+        this.local.getAudioTracks().forEach(t => { try { (t as any).contentHint = 'speech' } catch { /* no disponible */ } })
         this.vistaLocal = this.soloVideo(stream)
         break
       } catch { /* prueba la siguiente combinación */ }
@@ -231,6 +238,7 @@ export class SalaComponent implements OnInit, OnDestroy {
       this.vistaLocal = new MediaStream([track])
       track.onended = () => this.zone.run(() => this.detenerPantalla())
       await this.reemplazarVideo(track)
+      for (const p of this.participantes) this.limitarVideo(p.pc)
       this.anunciarPantalla(true)
     } catch { /* el usuario canceló */ }
   }
@@ -243,6 +251,7 @@ export class SalaComponent implements OnInit, OnDestroy {
     this.vistaLocal = this.local ? this.soloVideo(this.local) : null
     this.anunciarPantalla(false)
     await this.reemplazarVideo(this.videoParaEnviar())
+    for (const p of this.participantes) this.limitarVideo(p.pc)
   }
 
   // Avisa a los demás para que muestren mi pantalla completa (sin recortar) y más grande
@@ -405,7 +414,7 @@ export class SalaComponent implements OnInit, OnDestroy {
         if (this.buscar(s.de)) return
         const p = this.crearPeer(s.de, s.payload?.nombre, true)
         const oferta = await p.pc.createOffer()
-        await p.pc.setLocalDescription(oferta)
+        await p.pc.setLocalDescription(this.preferirOpusVoz(oferta))
         await this.enviar('offer', s.de, { sdp: p.pc.localDescription, nombre: this.nombre.trim() })
         break
       }
@@ -415,7 +424,7 @@ export class SalaComponent implements OnInit, OnDestroy {
         await p.pc.setRemoteDescription(s.payload.sdp)
         await this.vaciarPendientes(p)
         const respuesta = await p.pc.createAnswer()
-        await p.pc.setLocalDescription(respuesta)
+        await p.pc.setLocalDescription(this.preferirOpusVoz(respuesta))
         await this.enviar('answer', s.de, { sdp: p.pc.localDescription })
         break
       }
@@ -526,22 +535,55 @@ export class SalaComponent implements OnInit, OnDestroy {
     p.reintentando = true
     try {
       const oferta = await p.pc.createOffer({ iceRestart: true })
-      await p.pc.setLocalDescription(oferta)
+      await p.pc.setLocalDescription(this.preferirOpusVoz(oferta))
       await this.enviar('offer', p.id, { sdp: p.pc.localDescription, nombre: this.nombre.trim() })
     } catch { /* se intentará de nuevo si sigue caída */ }
     setTimeout(() => (p.reintentando = false), 6000)
   }
 
-  /** Limita el video (~800 kbps) para que el audio no se corte cuando la red es floja. */
+  /** Optimiza Opus en el SDP para voz: activa FEC (recupera paquetes perdidos), evita cortes por DTX y estabiliza el bitrate. */
+  private preferirOpusVoz(desc: RTCSessionDescriptionInit): RTCSessionDescriptionInit {
+    if (!desc.sdp) return desc
+    try {
+      const m = desc.sdp.match(/a=rtpmap:(\d+)\s+opus\/48000/i)
+      if (!m) return desc
+      const pt = m[1]
+      const fmtpRe = new RegExp(`(a=fmtp:${pt}\\s+)([^\\r\\n]+)`, 'i')
+      let sdp = desc.sdp
+      const extras = ['useinbandfec=1', 'usedtx=0', 'maxaveragebitrate=48000']
+      if (fmtpRe.test(sdp)) {
+        sdp = sdp.replace(fmtpRe, (_all, prefijo, params) => {
+          const actuales = params.split(';').map((x: string) => x.trim()).filter(Boolean)
+          for (const e of extras) {
+            const clave = e.split('=')[0]
+            if (!actuales.some((a: string) => a.startsWith(`${clave}=`))) actuales.push(e)
+          }
+          return `${prefijo}${actuales.join(';')}`
+        })
+      }
+      return { type: desc.type, sdp }
+    } catch {
+      return desc
+    }
+  }
+
+  /** Prioriza siempre el audio sobre el video y limita el bitrate de video para evitar voz robótica o cortada. */
   private async limitarVideo(pc: RTCPeerConnection) {
     for (const sender of pc.getSenders()) {
-      if (sender.track?.kind !== 'video') continue
+      const kind = sender.track?.kind
+      if (kind !== 'video' && kind !== 'audio') continue
       try {
         const parametros = sender.getParameters()
         if (!parametros.encodings?.length) parametros.encodings = [{}]
-        // HD 720p con tope de 2.5 Mbps (es un máximo: si la red no da, el navegador baja solo). Con más personas se reparte el ancho de banda: cada una envía a todas
-        const otros = Math.max(1, this.participantes.length)
-        parametros.encodings[0].maxBitrate = otros === 1 ? 2_500_000 : otros === 2 ? 1_500_000 : 800_000
+        if (kind === 'audio') {
+          (parametros.encodings[0] as any).priority = 'high'
+          ;(parametros.encodings[0] as any).networkPriority = 'high'
+        } else {
+          // Video HD/SD con tope moderado (1.2 Mbps 1-a-1) para no saturar la subida ni degradar el audio
+          const otros = Math.max(1, this.participantes.length)
+          parametros.encodings[0].maxBitrate = otros === 1 ? 1_200_000 : otros === 2 ? 900_000 : 600_000
+          ;(parametros.encodings[0] as any).priority = 'low'
+        }
         await sender.setParameters(parametros)
       } catch { /* el navegador no lo permite: se deja como está */ }
     }
