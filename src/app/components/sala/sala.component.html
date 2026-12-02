@@ -41,7 +41,28 @@
           <button type="button" (click)="alternarCamara()" [disabled]="!tieneVideo" [attr.aria-label]="camActivo ? 'Apagar cámara' : 'Encender cámara'"
             class="flex h-12 w-12 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-40"
             [ngClass]="camActivo ? 'bg-white/15 hover:bg-white/25' : 'bg-rose-600 hover:bg-rose-500'"><i class="ph text-xl" [ngClass]="camActivo ? 'ph-video-camera' : 'ph-video-camera-slash'"></i></button>
+          <button type="button" (click)="mostrarAjustes = !mostrarAjustes" aria-label="Ajustes de audio y cámara"
+            class="flex h-12 w-12 items-center justify-center rounded-full transition active:scale-90"
+            [ngClass]="mostrarAjustes ? 'bg-brand-600 hover:bg-brand-500' : 'bg-white/15 hover:bg-white/25'"><i class="ph ph-sliders-horizontal text-xl"></i></button>
         </div>
+      </div>
+      <div *ngIf="mostrarAjustes" class="mt-3 space-y-3 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-xs">
+        <div *ngIf="microfonos.length > 0">
+          <label class="mb-1 block font-semibold text-zinc-400">Micrófono</label>
+          <select [ngModel]="micId" (ngModelChange)="cambiarMicrofono($event)" class="w-full rounded-xl border border-white/15 bg-zinc-800 px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none">
+            <option *ngFor="let d of microfonos; let i = index" [value]="d.deviceId">{{ d.label || ('Micrófono ' + (i + 1)) }}</option>
+          </select>
+        </div>
+        <div *ngIf="camaras.length > 0">
+          <label class="mb-1 block font-semibold text-zinc-400">Cámara</label>
+          <select [ngModel]="camId" (ngModelChange)="cambiarCamara($event)" class="w-full rounded-xl border border-white/15 bg-zinc-800 px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none">
+            <option *ngFor="let d of camaras; let i = index" [value]="d.deviceId">{{ d.label || ('Cámara ' + (i + 1)) }}</option>
+          </select>
+        </div>
+        <label *ngIf="tieneAudio" class="flex cursor-pointer items-center justify-between gap-2 pt-1">
+          <span class="text-zinc-200">Reducción de ruido ambiental</span>
+          <input type="checkbox" [checked]="supresionRuido" (change)="alternarSupresionRuido()" class="h-4 w-4 rounded border-zinc-600 text-brand-600 focus:ring-brand-500" />
+        </label>
       </div>
       <p class="mt-3 flex items-start gap-2 text-xs text-zinc-400"><i class="ph ph-headphones text-base"></i> Si hay otro dispositivo en la llamada cerca de ti, usa audífonos para evitar el eco.</p>
       <p *ngIf="avisoPermisos" class="mt-3 flex items-start gap-2 text-sm text-amber-300"><i class="ph ph-warning text-lg"></i> {{ avisoPermisos }}</p>
@@ -64,12 +85,23 @@
   <div *ngIf="fase === 'llamada'" class="flex h-[100dvh] flex-col">
     <header class="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div class="min-w-0">
-        <p class="truncate text-sm font-semibold">{{ nombreSala || 'Reunión' }}</p>
-        <p class="text-xs text-zinc-400">{{ participantes.length + 1 }} {{ participantes.length === 0 ? 'persona' : 'personas' }} · {{ codigo }}</p>
+        <div class="flex items-center gap-2">
+          <p class="truncate text-sm font-semibold">{{ nombreSala || 'Reunión' }}</p>
+          <span *ngIf="calidadRed !== 'buena'" class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+            [ngClass]="calidadRed === 'debil' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'">
+            <i class="ph ph-wifi-slash"></i> {{ calidadRed === 'debil' ? 'Red débil · cuidando audio' : 'Red inestable' }}
+          </span>
+        </div>
+        <p class="text-xs text-zinc-400">{{ duracionTexto }} · {{ participantes.length + 1 }} {{ participantes.length === 0 ? 'persona' : 'personas' }} · {{ codigo }}</p>
       </div>
-      <button type="button" (click)="copiar()" class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-semibold transition hover:bg-white/20 active:scale-95">
-        <i class="ph text-base" [ngClass]="copiado ? 'ph-check-circle text-emerald-400' : 'ph-link'"></i> {{ copiado ? 'Copiado' : 'Copiar enlace' }}
-      </button>
+      <div class="flex shrink-0 items-center gap-2">
+        <button *ngIf="audioBloqueado" type="button" (click)="desbloquearAudio()" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 active:scale-95">
+          <i class="ph ph-speaker-high text-base"></i> Activar sonido
+        </button>
+        <button type="button" (click)="copiar()" class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-semibold transition hover:bg-white/20 active:scale-95">
+          <i class="ph text-base" [ngClass]="copiado ? 'ph-check-circle text-emerald-400' : 'ph-link'"></i> {{ copiado ? 'Copiado' : 'Copiar enlace' }}
+        </button>
+      </div>
     </header>
 
     <main class="min-h-0 flex-1 px-4 pb-4 sm:px-6">
@@ -94,7 +126,7 @@
         <!-- Los demás -->
         <div *ngFor="let p of participantes" class="animate-scale-in relative min-h-0 overflow-hidden rounded-2xl bg-zinc-900 transition-shadow duration-150"
           [ngClass]="[p.compartiendo ? 'order-first col-span-full bg-black' : '', p.hablando ? 'ring-4 ring-emerald-400 shadow-lg shadow-emerald-500/30' : 'ring-1 ring-white/10']">
-          <video [srcObject]="p.stream" autoplay playsinline (playing)="p.tieneVideo = true" class="h-full w-full" [ngClass]="p.compartiendo ? 'object-contain' : 'object-cover'"></video>
+          <video #videoRemoto [srcObject]="p.stream" autoplay playsinline (playing)="alReproducirRemoto(p, videoRemoto)" class="h-full w-full" [ngClass]="p.compartiendo ? 'object-contain' : 'object-cover'"></video>
           <!-- Solo se tapa el video si no llegan imágenes (su cámara está apagada o aún no empieza) -->
           <div *ngIf="!p.tieneVideo || (p.camaraApagada && !p.compartiendo)" class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-zinc-900">
             <span class="flex h-20 w-20 items-center justify-center rounded-full bg-zinc-700 text-2xl font-extrabold">{{ iniciales(p.nombre) }}</span>
@@ -114,6 +146,32 @@
       </div>
     </div>
 
+    <!-- Panel rápido de dispositivos en llamada -->
+    <div *ngIf="mostrarAjustes" class="mx-auto mb-2 w-full max-w-md px-4">
+      <div class="space-y-3 rounded-2xl border border-white/15 bg-zinc-900/95 p-4 text-xs shadow-2xl backdrop-blur">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-white">Ajustes de audio y video</span>
+          <button type="button" (click)="mostrarAjustes = false" class="text-zinc-400 hover:text-white"><i class="ph ph-x text-base"></i></button>
+        </div>
+        <div *ngIf="microfonos.length > 0">
+          <label class="mb-1 block font-semibold text-zinc-400">Micrófono</label>
+          <select [ngModel]="micId" (ngModelChange)="cambiarMicrofono($event)" class="w-full rounded-xl border border-white/15 bg-zinc-800 px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none">
+            <option *ngFor="let d of microfonos; let i = index" [value]="d.deviceId">{{ d.label || ('Micrófono ' + (i + 1)) }}</option>
+          </select>
+        </div>
+        <div *ngIf="camaras.length > 0">
+          <label class="mb-1 block font-semibold text-zinc-400">Cámara</label>
+          <select [ngModel]="camId" (ngModelChange)="cambiarCamara($event)" class="w-full rounded-xl border border-white/15 bg-zinc-800 px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none">
+            <option *ngFor="let d of camaras; let i = index" [value]="d.deviceId">{{ d.label || ('Cámara ' + (i + 1)) }}</option>
+          </select>
+        </div>
+        <label *ngIf="tieneAudio" class="flex cursor-pointer items-center justify-between gap-2 pt-1">
+          <span class="text-zinc-200">Reducción de ruido ambiental</span>
+          <input type="checkbox" [checked]="supresionRuido" (change)="alternarSupresionRuido()" class="h-4 w-4 rounded border-zinc-600 text-brand-600 focus:ring-brand-500" />
+        </label>
+      </div>
+    </div>
+
     <!-- Controles -->
     <footer class="flex justify-center gap-3 px-4 pb-6 pt-2">
       <button type="button" (click)="alternarMic()" [disabled]="!tieneAudio" [attr.aria-label]="micActivo ? 'Silenciar micrófono' : 'Activar micrófono'"
@@ -125,6 +183,9 @@
       <button type="button" (click)="alternarPantalla()" [attr.aria-label]="compartiendo ? 'Dejar de compartir pantalla' : 'Compartir pantalla'"
         class="hidden h-14 w-14 items-center justify-center rounded-full transition duration-200 active:scale-90 sm:flex"
         [ngClass]="compartiendo ? 'bg-brand-600 hover:bg-brand-500' : 'bg-white/15 hover:bg-white/25'"><i class="ph ph-monitor-arrow-up text-2xl"></i></button>
+      <button type="button" (click)="mostrarAjustes = !mostrarAjustes" aria-label="Ajustes de audio y cámara"
+        class="flex h-14 w-14 items-center justify-center rounded-full transition duration-200 active:scale-90"
+        [ngClass]="mostrarAjustes ? 'bg-brand-600 hover:bg-brand-500' : 'bg-white/15 hover:bg-white/25'"><i class="ph ph-sliders-horizontal text-2xl"></i></button>
       <button type="button" (click)="salir()" aria-label="Salir de la reunión"
         class="flex h-14 items-center gap-2 rounded-full bg-rose-600 px-6 text-sm font-semibold transition duration-200 hover:bg-rose-500 active:scale-95"><i class="ph ph-phone-disconnect text-2xl"></i><span class="hidden sm:inline">Salir</span></button>
     </footer>

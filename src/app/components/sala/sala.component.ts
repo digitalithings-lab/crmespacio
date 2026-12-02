@@ -45,6 +45,17 @@ export class SalaComponent implements OnInit, OnDestroy {
 
   public participantes: Participante[] = []
   public copiado = false
+  public duracionTexto = '00:00'
+  public calidadRed: 'buena' | 'regular' | 'debil' = 'buena'
+  public audioBloqueado = false
+
+  // Selección de dispositivos y filtro de ruido en vivo
+  public mostrarAjustes = false
+  public microfonos: MediaDeviceInfo[] = []
+  public camaras: MediaDeviceInfo[] = []
+  public micId = ''
+  public camId = ''
+  public supresionRuido = true
 
   // Solo quien inició sesión en el panel ve el botón de notas (los invitados no)
   public esAdmin = this.auth.sesionValida
@@ -53,16 +64,27 @@ export class SalaComponent implements OnInit, OnDestroy {
   private yo = this.nuevoId()
   private desde = 0
   private activo = false
+  private inicioLlamada = 0
   private pantalla: MediaStream | null = null
   private pendientes = new Map<string, RTCIceCandidateInit[]>()
+  private iceListo: Promise<void> = Promise.resolve()
+  private wakeLock: any = null
+  private relojDuracion: any = null
+  private relojRed: any = null
+  private prevStats = new Map<string, { lost: number; total: number }>()
+  private redDebil = false
+  private onDeviceChange = () => this.zone.run(() => this.cargarDispositivos())
 
   // Audio claro para voz: cancelación de eco, reducción de ruido, volumen automático y 48 kHz mono
-  private audioConstraints: MediaTrackConstraints = {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
-    channelCount: { ideal: 1 },
-    sampleRate: { ideal: 48000 }
+  private buildAudioConstraints(): MediaTrackConstraints {
+    return {
+      ...(this.micId ? { deviceId: { exact: this.micId } } : {}),
+      echoCancellation: true,
+      noiseSuppression: this.supresionRuido,
+      autoGainControl: this.supresionRuido,
+      channelCount: { ideal: 1 },
+      sampleRate: { ideal: 48000 }
+    }
   }
 
   // Con STUN solo funciona en la mayoría de redes; el servidor TURN (lo pide el backend) cubre datos móviles y redes restrictivas.
@@ -85,11 +107,15 @@ export class SalaComponent implements OnInit, OnDestroy {
     const a = localStorage.getItem('apellido')
     this.nombre = [n, a].filter(Boolean).join(' ')
 
-    // Se piden los servidores TURN mientras estás en la sala previa; si falla se queda con STUN
-    this.service.obtenerIce().subscribe({
-      next: (r) => { if (Array.isArray(r?.iceServers) && r.iceServers.length) this.rtcConfig = { iceServers: r.iceServers } },
-      error: () => { /* se queda con STUN */ }
-    })
+    // Se piden los servidores TURN mientras estás en la sala previa; si tarda más de 2.5s o falla, sigue con STUN
+    this.iceListo = Promise.race([
+      firstValueFrom(this.service.obtenerIce())
+        .then((r) => { if (Array.isArray(r?.iceServers) && r.iceServers.length) this.rtcConfig = { iceServers: r.iceServers } })
+        .catch(() => { /* se queda con STUN */ }),
+      new Promise<void>(r => setTimeout(r, 2500))
+    ])
+
+    navigator.mediaDevices?.addEventListener?.('devicechange', this.onDeviceChange)
 
     this.service.obtenerSala(this.codigo).subscribe({
       next: (resp) => {
@@ -105,6 +131,7 @@ export class SalaComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    navigator.mediaDevices?.removeEventListener?.('devicechange', this.onDeviceChange)
     if (this.esAdmin) this.clientes.clienteContexto.next(null)
     this.cerrarTodo(true)
   }
@@ -114,17 +141,32 @@ export class SalaComponent implements OnInit, OnDestroy {
     if (this.activo) this.service.avisarSalida(this.codigo, this.yo)
   }
 
+  @HostListener('window:online')
+  alVolverInternet() {
+    if (!this.activo) return
+    for (const p of this.participantes) {
+      if (p.iniciador && p.pc.connectionState !== 'connected') this.reintentarConexion(p)
+    }
+  }
+
+  @HostListener('document:visibilitychange')
+  alCambiarVisibilidad() {
+    if (this.activo && document.visibilityState === 'visible') this.activarWakeLock()
+  }
+
   get enlace() {
     return `${window.location.origin}/sala/${this.codigo}`
   }
 
   // ================= Cámara y micrófono =================
   private async iniciarVistaPrevia() {
+    const audio = this.buildAudioConstraints()
     const intentos: MediaStreamConstraints[] = [
-      { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' }, audio: this.audioConstraints },
+      { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' }, audio },
       // Si la cámara no da HD, se acepta lo que tenga
-      { video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' }, audio: this.audioConstraints },
-      { video: false, audio: this.audioConstraints },
+      { video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' }, audio },
+      { video: false, audio },
+      { video: false, audio: true },
       { video: true, audio: false }
     ]
     for (const c of intentos) {
@@ -140,10 +182,77 @@ export class SalaComponent implements OnInit, OnDestroy {
     this.tieneAudio = !!this.local?.getAudioTracks().length
     this.micActivo = this.tieneAudio
     this.camActivo = this.tieneVideo
+    const audioSettings = this.local?.getAudioTracks()[0]?.getSettings?.()
+    const videoSettings = this.local?.getVideoTracks()[0]?.getSettings?.()
+    if (audioSettings?.deviceId) this.micId = audioSettings.deviceId
+    if (videoSettings?.deviceId) this.camId = videoSettings.deviceId
+    this.cargarDispositivos()
     if (!this.local) {
       this.avisoPermisos = 'No se pudo acceder a la cámara ni al micrófono. Puedes entrar igual para ver y escuchar.'
     } else if (!this.tieneVideo || !this.tieneAudio) {
       this.avisoPermisos = !this.tieneVideo ? 'Sin cámara: entrarás solo con audio.' : 'Sin micrófono: te verán pero no te oirán.'
+    }
+  }
+
+  private async cargarDispositivos() {
+    try {
+      const lista = await navigator.mediaDevices?.enumerateDevices?.()
+      if (!lista) return
+      this.microfonos = lista.filter(d => d.kind === 'audioinput')
+      this.camaras = lista.filter(d => d.kind === 'videoinput')
+    } catch { /* sin permisos aún */ }
+  }
+
+  async cambiarMicrofono(deviceId: string) {
+    this.micId = deviceId
+    await this.reiniciarAudioLocal()
+  }
+
+  async alternarSupresionRuido() {
+    this.supresionRuido = !this.supresionRuido
+    await this.reiniciarAudioLocal()
+  }
+
+  private async reiniciarAudioLocal() {
+    if (!this.tieneAudio) return
+    try {
+      const nuevo = await navigator.mediaDevices.getUserMedia({ audio: this.buildAudioConstraints() })
+      const pista = nuevo.getAudioTracks()[0]
+      if (!pista) return
+      try { (pista as any).contentHint = 'speech' } catch { /* no disponible */ }
+      pista.enabled = this.micActivo
+      this.local?.getAudioTracks().forEach(t => { t.stop(); this.local?.removeTrack(t) })
+      if (!this.local) this.local = new MediaStream()
+      this.local.addTrack(pista)
+      for (const p of this.participantes) {
+        const sender = p.pc.getSenders().find(s => s.track?.kind === 'audio')
+        try { await sender?.replaceTrack(pista) } catch { /* se ignora */ }
+      }
+      if (this.activo) this.medir('yo', pista)
+    } catch {
+      this.toast.error('No se pudo cambiar el micrófono')
+    }
+  }
+
+  async cambiarCamara(deviceId: string) {
+    this.camId = deviceId
+    if (!this.camActivo) return
+    try {
+      const nuevo = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+      })
+      const pista = nuevo.getVideoTracks()[0]
+      if (!pista) return
+      this.local?.getVideoTracks().forEach(t => { t.stop(); this.local?.removeTrack(t) })
+      if (!this.local) this.local = new MediaStream()
+      this.local.addTrack(pista)
+      if (!this.compartiendo) {
+        this.vistaLocal = this.soloVideo(this.local)
+        await this.reemplazarVideo(pista)
+        for (const p of this.participantes) this.limitarVideo(p.pc)
+      }
+    } catch {
+      this.toast.error('No se pudo cambiar la cámara')
     }
   }
 
@@ -342,8 +451,15 @@ export class SalaComponent implements OnInit, OnDestroy {
   // ================= Unirse / salir =================
   async unirse() {
     if (!this.nombre.trim()) { this.toast.info('Escribe tu nombre para entrar'); return }
+    this.mostrarAjustes = false
     this.fase = 'llamada'
     this.activo = true
+    this.inicioLlamada = Date.now()
+    this.duracionTexto = '00:00'
+    this.iniciarRelojDuracion()
+    this.iniciarMonitorRed()
+    this.activarWakeLock()
+    await this.iceListo
     this.medir('yo', this.local?.getAudioTracks()[0])
     try {
       const resp = await firstValueFrom(this.service.enviarSenal(this.codigo, {
@@ -373,6 +489,17 @@ export class SalaComponent implements OnInit, OnDestroy {
 
   private cerrarTodo(soltarMedia: boolean) {
     this.activo = false
+    this.mostrarAjustes = false
+    this.audioBloqueado = false
+    this.calidadRed = 'buena'
+    this.redDebil = false
+    clearInterval(this.relojDuracion)
+    this.relojDuracion = null
+    clearInterval(this.relojRed)
+    this.relojRed = null
+    this.prevStats.clear()
+    try { this.wakeLock?.release?.() } catch { /* ya liberado */ }
+    this.wakeLock = null
     this.participantes.forEach(p => p.pc.close())
     this.participantes = []
     this.pendientes.clear()
@@ -389,6 +516,85 @@ export class SalaComponent implements OnInit, OnDestroy {
     }
   }
 
+  private async activarWakeLock() {
+    try {
+      if ((navigator as any).wakeLock?.request && !this.wakeLock) {
+        this.wakeLock = await (navigator as any).wakeLock.request('screen')
+        this.wakeLock?.addEventListener?.('release', () => { this.wakeLock = null })
+      }
+    } catch { /* no soportado o batería baja */ }
+  }
+
+  private iniciarRelojDuracion() {
+    clearInterval(this.relojDuracion)
+    this.relojDuracion = setInterval(() => {
+      const seg = Math.max(0, Math.floor((Date.now() - this.inicioLlamada) / 1000))
+      const m = String(Math.floor(seg / 60)).padStart(2, '0')
+      const s = String(seg % 60).padStart(2, '0')
+      this.duracionTexto = `${m}:${s}`
+    }, 1000)
+  }
+
+  private iniciarMonitorRed() {
+    clearInterval(this.relojRed)
+    this.zone.runOutsideAngular(() => {
+      this.relojRed = setInterval(async () => {
+        if (!this.participantes.length) {
+          if (this.calidadRed !== 'buena') this.zone.run(() => (this.calidadRed = 'buena'))
+          return
+        }
+        let peor: 'buena' | 'regular' | 'debil' = 'buena'
+        for (const p of this.participantes) {
+          if (p.pc.connectionState !== 'connected') continue
+          try {
+            const stats = await p.pc.getStats()
+            let lossRate = 0
+            let rtt = 0
+            stats.forEach((rep: any) => {
+              if (rep.type === 'candidate-pair' && rep.state === 'succeeded' && typeof rep.currentRoundTripTime === 'number') {
+                rtt = Math.max(rtt, rep.currentRoundTripTime)
+              }
+              if (rep.type === 'inbound-rtp' && rep.kind === 'audio') {
+                const lost = Number(rep.packetsLost || 0)
+                const total = lost + Number(rep.packetsReceived || 0)
+                const prev = this.prevStats.get(p.id)
+                if (prev && total > prev.total) {
+                  lossRate = Math.max(lossRate, (lost - prev.lost) / (total - prev.total))
+                }
+                this.prevStats.set(p.id, { lost, total })
+              }
+            })
+            if (lossRate > 0.05 || rtt > 0.45) peor = 'debil'
+            else if ((lossRate > 0.015 || rtt > 0.25) && peor === 'buena') peor = 'regular'
+          } catch { /* getStats no disponible */ }
+        }
+        const eraDebil = this.redDebil
+        this.redDebil = peor === 'debil'
+        if (eraDebil !== this.redDebil) {
+          for (const p of this.participantes) this.limitarVideo(p.pc)
+        }
+        if (peor !== this.calidadRed) this.zone.run(() => (this.calidadRed = peor))
+      }, 4000)
+    })
+  }
+
+  desbloquearAudio() {
+    this.audioBloqueado = false
+    this.audioCtx?.resume().catch(() => { /* ignorado */ })
+    document.querySelectorAll('video').forEach((v: HTMLVideoElement) => {
+      if (!v.muted) v.play().catch(() => { /* ya sonando o sin stream */ })
+    })
+  }
+
+  alReproducirRemoto(p: Participante, el: HTMLVideoElement) {
+    p.tieneVideo = true
+    if (el.paused) {
+      el.play().catch((err) => {
+        if (err?.name === 'NotAllowedError') this.audioBloqueado = true
+      })
+    }
+  }
+
   // ================= Señalización (sondeo) =================
   private async sondear() {
     while (this.activo) {
@@ -399,7 +605,8 @@ export class SalaComponent implements OnInit, OnDestroy {
         }
         this.desde = resp.ultimo
       } catch { /* sin red un momento: se reintenta */ }
-      await new Promise(r => setTimeout(r, 1000))
+      const conectando = Date.now() - this.inicioLlamada < 15000 || this.participantes.some(p => !p.conectado)
+      await new Promise(r => setTimeout(r, conectando ? 400 : 1000))
     }
   }
 
@@ -496,7 +703,11 @@ export class SalaComponent implements OnInit, OnDestroy {
 
     // Los eventos de la conexión no pasan por la zona de Angular: se envuelven para que la pantalla se actualice.
     pc.addEventListener('track', (e) => this.zone.run(() => {
-      if (!stream.getTracks().includes(e.track)) stream.addTrack(e.track)
+      if (!p.stream.getTracks().includes(e.track)) {
+        p.stream.addTrack(e.track)
+        // Reasignar el MediaStream asegura que Safari/iOS reproduzca pistas que llegan después (ej. audio tras video)
+        p.stream = new MediaStream(p.stream.getTracks())
+      }
       if (e.track.kind === 'audio') this.medir(id, e.track)
       if (e.track.kind === 'video') {
         p.tieneVideo = !e.track.muted
@@ -579,9 +790,11 @@ export class SalaComponent implements OnInit, OnDestroy {
           (parametros.encodings[0] as any).priority = 'high'
           ;(parametros.encodings[0] as any).networkPriority = 'high'
         } else {
-          // Video HD/SD con tope moderado (1.2 Mbps 1-a-1) para no saturar la subida ni degradar el audio
+          // Video HD/SD con tope moderado; si la red está débil, baja a 350 kbps para proteger la voz
           const otros = Math.max(1, this.participantes.length)
-          parametros.encodings[0].maxBitrate = otros === 1 ? 1_200_000 : otros === 2 ? 900_000 : 600_000
+          parametros.encodings[0].maxBitrate = this.redDebil
+            ? 350_000
+            : (otros === 1 ? 1_200_000 : otros === 2 ? 900_000 : 600_000)
           ;(parametros.encodings[0] as any).priority = 'low'
         }
         await sender.setParameters(parametros)
