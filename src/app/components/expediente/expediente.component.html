@@ -467,6 +467,7 @@
           <button *ngIf="f.estado === 'abierto'" type="button" (click)="generarUrl(f)" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 active:scale-95">Generar una URL nueva</button>
           <button *ngIf="f.estado === 'enviado'" type="button" (click)="verRespuestas(f)" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 active:scale-95"><i class="ph ph-eye"></i> Ver respuestas</button>
           <button type="button" (click)="descargarFormPdf(f)" [disabled]="descargandoFormPdf[f.id]" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 active:scale-95 disabled:opacity-60"><i class="ph" [ngClass]="descargandoFormPdf[f.id] ? 'ph-spinner animate-spin' : 'ph-file-pdf'"></i> Descargar PDF</button>
+          <button type="button" (click)="imprimirFormPdf(f)" [disabled]="imprimiendoFormPdf[f.id]" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:opacity-60"><i class="ph" [ngClass]="imprimiendoFormPdf[f.id] ? 'ph-spinner animate-spin' : 'ph-printer'"></i> Imprimir</button>
           <button type="button" (click)="guardarComoPlantilla(f)" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 active:scale-95">Guardar como plantilla</button>
           <button type="button" (click)="duplicarForm(f)" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50 active:scale-95">{{ f.estado === 'enviado' ? 'Pedir de nuevo (copia)' : 'Duplicar' }}</button>
           <button type="button" (click)="eliminarForm(f)" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-red-50 hover:text-red-600">Eliminar</button>
@@ -490,6 +491,10 @@
           <button type="button" (click)="descargarFormPdf(respuestas.formulario)" [disabled]="descargandoFormPdf[respuestas.formulario.id]"
             class="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-800 disabled:opacity-60">
             <i class="ph" [ngClass]="descargandoFormPdf[respuestas.formulario.id] ? 'ph-spinner animate-spin' : 'ph-file-pdf'"></i> PDF
+          </button>
+          <button type="button" (click)="imprimirFormPdf(respuestas.formulario)" [disabled]="imprimiendoFormPdf[respuestas.formulario.id]"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-60">
+            <i class="ph" [ngClass]="imprimiendoFormPdf[respuestas.formulario.id] ? 'ph-spinner animate-spin' : 'ph-printer'"></i> Imprimir
           </button>
           <button type="button" (click)="respuestas = null" aria-label="Cerrar" class="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100"><i class="ph ph-x text-lg"></i></button>
         </div>

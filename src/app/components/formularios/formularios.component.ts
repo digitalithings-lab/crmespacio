@@ -132,6 +132,7 @@ export class FormulariosComponent implements OnInit {
   }
 
   public descargandoPdf: Record<string, boolean> = {}
+  public imprimiendoPdf: Record<string, boolean> = {}
   descargarPdf(f: any, esPlantilla = false) {
     if (!f?.id || this.descargandoPdf[f.id]) return
     this.descargandoPdf[f.id] = true
@@ -149,6 +150,21 @@ export class FormulariosComponent implements OnInit {
       error: () => {
         this.descargandoPdf[f.id] = false
         this.toast.error('No se pudo generar el PDF del formulario')
+      }
+    })
+  }
+  imprimirPdf(f: any, esPlantilla = false) {
+    if (!f?.id || this.imprimiendoPdf[f.id]) return
+    this.imprimiendoPdf[f.id] = true
+    const req$ = esPlantilla ? this.service.descargarPlantillaPdf(f.id) : this.service.descargarFormularioPdf(f.id)
+    req$.subscribe({
+      next: (blob) => {
+        this.imprimiendoPdf[f.id] = false
+        this.service.imprimirPdf(blob)
+      },
+      error: () => {
+        this.imprimiendoPdf[f.id] = false
+        this.toast.error('No se pudo preparar el formulario para imprimir')
       }
     })
   }

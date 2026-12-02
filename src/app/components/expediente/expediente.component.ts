@@ -581,8 +581,9 @@ export class ExpedienteComponent implements OnInit, OnDestroy {
     })
   }
 
-  // ---- Descargar formulario en PDF ----
+  // ---- Descargar / Imprimir formulario en PDF ----
   public descargandoFormPdf: Record<string, boolean> = {}
+  public imprimiendoFormPdf: Record<string, boolean> = {}
 
   descargarFormPdf(f: any) {
     if (!f?.id || this.descargandoFormPdf[f.id]) return
@@ -596,6 +597,21 @@ export class ExpedienteComponent implements OnInit, OnDestroy {
       error: () => {
         this.descargandoFormPdf[f.id] = false
         this.toast.error('No se pudo generar el PDF del formulario')
+      }
+    })
+  }
+
+  imprimirFormPdf(f: any) {
+    if (!f?.id || this.imprimiendoFormPdf[f.id]) return
+    this.imprimiendoFormPdf[f.id] = true
+    this.service.descargarFormularioPdf(f.id).subscribe({
+      next: (blob) => {
+        this.imprimiendoFormPdf[f.id] = false
+        this.service.imprimirPdf(blob)
+      },
+      error: () => {
+        this.imprimiendoFormPdf[f.id] = false
+        this.toast.error('No se pudo preparar el formulario para imprimir')
       }
     })
   }
