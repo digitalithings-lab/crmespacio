@@ -59,7 +59,7 @@
           class="animate-fade-up group w-full cursor-pointer rounded-2xl border border-zinc-200 bg-white p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           [class.opacity-60]="c.status === 'CANCELLED'" [style.animation-delay.ms]="(i < 8 ? i : 8) * 40">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-extrabold tracking-tight">{{ c.startsAt | date: 'HH:mm' }} <span class="font-medium text-zinc-400">– {{ c.endsAt | date: 'HH:mm' }}</span></span>
+            <span class="text-sm font-extrabold tracking-tight">{{ c.startsAt | date: 'h:mm a' }} <span class="font-medium text-zinc-400">– {{ c.endsAt | date: 'h:mm a' }}</span></span>
             <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="estado(c).clase">{{ estado(c).texto }}</span>
           </div>
           <p class="mt-2 truncate font-semibold" [class.line-through]="c.status === 'CANCELLED'">{{ nombreCita(c) }}</p>
@@ -110,7 +110,7 @@
       class="group flex cursor-pointer flex-col justify-between rounded-2xl border border-amber-200/80 bg-amber-50/30 p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/30 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
       <div>
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold capitalize text-brand-800">{{ c.startsAt | date: 'EEE d MMM · HH:mm' }}</span>
+          <span class="text-xs font-bold capitalize text-brand-800">{{ c.startsAt | date: 'EEE d MMM · h:mm a' }}</span>
           <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Por confirmar</span>
         </div>
         <p class="mt-1.5 truncate text-sm font-bold text-zinc-900">{{ nombreCita(c) }}</p>
@@ -138,7 +138,7 @@
     <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white px-5 py-4">
       <div class="min-w-0">
         <p class="truncate font-extrabold">{{ nombreCita(c) }}</p>
-        <p class="text-xs text-zinc-500 first-letter:uppercase">{{ c.startsAt | date: 'EEEE d MMM · HH:mm' }} – {{ c.endsAt | date: 'HH:mm' }}</p>
+        <p class="text-xs text-zinc-500 first-letter:uppercase">{{ c.startsAt | date: 'EEEE d MMM · h:mm a' }} – {{ c.endsAt | date: 'h:mm a' }}</p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <a *ngIf="expediente(c) as exp" [routerLink]="['/clientes', exp]" (click)="cerrar()"

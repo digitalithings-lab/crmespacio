@@ -95,7 +95,7 @@
     <ul *ngIf="bloqueos.length" class="mt-4 divide-y divide-zinc-100">
       <li *ngFor="let b of bloqueos" class="flex items-center gap-3 py-3">
         <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold">{{ b.inicia | date: 'dd/MM/yyyy HH:mm' }} → {{ b.termina | date: 'dd/MM/yyyy HH:mm' }}</p>
+          <p class="text-sm font-semibold">{{ b.inicia | date: 'dd/MM/yyyy h:mm a' }} → {{ b.termina | date: 'dd/MM/yyyy h:mm a' }}</p>
           <p *ngIf="b.motivo" class="text-xs text-zinc-500">{{ b.motivo }}</p>
         </div>
         <button type="button" (click)="quitarBloqueo(b.id)" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-red-50 hover:text-red-600">Quitar</button>

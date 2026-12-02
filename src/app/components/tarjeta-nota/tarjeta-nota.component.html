@@ -3,7 +3,7 @@
 
   <!-- Cabecera: fecha y acciones -->
   <div class="flex items-center justify-between gap-2">
-    <span class="text-xs font-medium text-zinc-400">{{ nota.fecha_creacion | date: 'dd/MM/yyyy · HH:mm' }}</span>
+    <span class="text-xs font-medium text-zinc-400">{{ nota.fecha_creacion | date: 'dd/MM/yyyy · h:mm a' }}</span>
     <div *ngIf="!editando && !confirmandoEliminar" class="flex items-center gap-1">
       <button type="button" (click)="iniciarEdicion()" aria-label="Editar nota" title="Editar nota"
         class="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">

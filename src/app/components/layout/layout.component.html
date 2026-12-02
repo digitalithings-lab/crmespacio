@@ -98,7 +98,7 @@
                   {{ n.tipo === 'nueva' ? 'Nueva agenda por confirmar' : 'Cita cancelada' }}
                 </p>
                 <p class="truncate text-sm font-semibold text-zinc-900">{{ n.paciente }}</p>
-                <p class="text-[11px] text-zinc-500">{{ n.fecha | date: 'dd/MM/yyyy · HH:mm' }}</p>
+                <p class="text-[11px] text-zinc-500">{{ n.fecha | date: 'dd/MM/yyyy · h:mm a' }}</p>
               </div>
               <span *ngIf="!n.vista" class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-700"></span>
             </button>
