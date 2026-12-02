@@ -98,16 +98,20 @@ import { ToastService } from 'src/app/services/toast.service';
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="flex items-center gap-2 text-base font-bold text-zinc-900">
-                <i class="ph ph-image text-xl text-brand-700"></i> Membrete para PDFs (opcional)
+                <i class="ph ph-image text-xl text-brand-700"></i> Membrete para PDFs
               </h2>
-              <p class="mt-0.5 text-xs text-zinc-500">Si subes un membrete personalizado, se usará en el encabezado de constancias y formularios PDF.</p>
+              <p class="mt-0.5 text-xs text-zinc-500">Se usa en el encabezado de facturas, constancias y formularios PDF.</p>
             </div>
             <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50">
-              <i class="ph ph-upload-simple text-base text-brand-700"></i> {{ subiendoMembrete ? 'Subiendo…' : 'Subir membrete' }}
+              <i class="ph ph-upload-simple text-base text-brand-700"></i> {{ subiendoMembrete ? 'Subiendo…' : 'Cambiar membrete' }}
               <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" (change)="alSubirMembrete($event)" />
             </label>
           </div>
           <div *ngIf="perfil.membrete_url" class="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+            <div class="mb-2 flex items-center gap-2">
+              <span class="text-xs font-semibold text-zinc-500">Membrete asignado</span>
+              <span *ngIf="perfil.membrete_predeterminado" class="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Membrete oficial de facturas</span>
+            </div>
             <img [src]="perfil.membrete_url" alt="Membrete" class="max-h-28 w-auto rounded-lg bg-white p-1 shadow-sm" />
           </div>
         </section>
