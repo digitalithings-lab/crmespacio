@@ -435,6 +435,23 @@ export class AgendaComponent implements OnInit {
   claseTipo(t: string) { return claseTipo(t) }
   etiquetaTipo(t: string) { return etiquetaTipo(t) }
 
+  modalidadInfo(m?: string | null) {
+    if (m === 'IN_PERSON') {
+      return {
+        texto: 'Presencial · Consultorio',
+        detalle: 'Atención presencial en consultorio',
+        icono: 'ph-buildings',
+        clase: 'bg-teal-50 text-teal-700 ring-1 ring-teal-200/70'
+      }
+    }
+    return {
+      texto: 'Virtual · Videollamada',
+      detalle: 'Atención virtual por videollamada',
+      icono: 'ph-video-camera',
+      clase: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/70'
+    }
+  }
+
   dinero(monto: number | string, moneda: string) {
     try { return new Intl.NumberFormat('es', { style: 'currency', currency: moneda }).format(Number(monto)) }
     catch { return `${Number(monto).toFixed(2)} ${moneda}` }

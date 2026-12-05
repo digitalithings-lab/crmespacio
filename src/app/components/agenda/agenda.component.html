@@ -65,6 +65,9 @@
           <p class="mt-2 truncate font-semibold" [class.line-through]="c.status === 'CANCELLED'">{{ nombreCita(c) }}</p>
           <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="modalidadInfo(c.modality).clase">
+                <i class="ph text-sm" [ngClass]="modalidadInfo(c.modality).icono"></i> {{ modalidadInfo(c.modality).texto }}
+              </span>
               <span class="rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
               <span *ngIf="c.cobro" class="inline-flex items-center gap-1 font-semibold" [ngClass]="c.cobro.estado === 'pagado' ? 'text-emerald-700' : 'text-amber-700'">
                 <i class="ph" [ngClass]="c.cobro.estado === 'pagado' ? 'ph-check-circle' : 'ph-clock'"></i> {{ c.cobro.estado === 'pagado' ? 'Pagado' : 'No pagado' }}
@@ -114,7 +117,12 @@
           <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Por confirmar</span>
         </div>
         <p class="mt-1.5 truncate text-sm font-bold text-zinc-900">{{ nombreCita(c) }}</p>
-        <p class="mt-0.5 text-xs text-zinc-500">{{ c.modality === 'IN_PERSON' ? 'Presencial' : 'Virtual' }} · {{ etiquetaTipo(tipo(c)) }}</p>
+        <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold" [ngClass]="modalidadInfo(c.modality).clase">
+            <i class="ph" [ngClass]="modalidadInfo(c.modality).icono"></i> {{ modalidadInfo(c.modality).texto }}
+          </span>
+          <span class="rounded-full px-2 py-0.5 font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
+        </div>
         <p *ngIf="c.note" class="mt-1.5 line-clamp-1 text-xs text-zinc-500">{{ c.note }}</p>
       </div>
       <div class="mt-3 flex items-center gap-2 border-t border-amber-200/50 pt-3">
@@ -154,10 +162,15 @@
       <section class="rounded-2xl border border-zinc-200 bg-white p-4">
         <div class="flex flex-wrap items-center gap-2">
           <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="estado(c).clase">{{ estado(c).texto }}</span>
+          <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="modalidadInfo(c.modality).clase">
+            <i class="ph text-sm" [ngClass]="modalidadInfo(c.modality).icono"></i> {{ modalidadInfo(c.modality).texto }}
+          </span>
           <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
-          <span class="text-xs text-zinc-500">{{ c.modality === 'VIDEO' ? 'Videollamada' : c.modality === 'IN_PERSON' ? 'Presencial' : c.modality }}</span>
         </div>
-        <a *ngIf="c.meetingUrl" [attr.href]="c.meetingUrl" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-800"><i class="ph ph-video-camera"></i> Abrir enlace de la videollamada</a>
+        <p class="mt-3 flex items-center gap-1.5 text-xs font-medium text-zinc-600">
+          <i class="ph text-base text-zinc-400" [ngClass]="modalidadInfo(c.modality).icono"></i> {{ modalidadInfo(c.modality).detalle }}
+        </p>
+        <a *ngIf="c.meetingUrl" [attr.href]="c.meetingUrl" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-800"><i class="ph ph-video-camera"></i> Abrir enlace de la videollamada</a>
         <p *ngIf="c.note" class="mt-3 whitespace-pre-line text-sm text-zinc-600"><span class="font-semibold text-zinc-800">Motivo:</span> {{ c.note }}</p>
       </section>
 
@@ -451,9 +464,15 @@
       <!-- Detalles -->
       <section>
         <h3 class="mb-2 text-sm font-bold">3. Detalles</h3>
-        <div class="inline-flex rounded-xl bg-zinc-100 p-1 text-sm font-semibold">
-          <button type="button" (click)="formNueva.modalidad = 'VIDEO'" class="rounded-lg px-4 py-1.5 transition" [ngClass]="formNueva.modalidad === 'VIDEO' ? 'bg-white shadow-sm' : 'text-zinc-500'">Virtual</button>
-          <button type="button" (click)="formNueva.modalidad = 'IN_PERSON'" class="rounded-lg px-4 py-1.5 transition" [ngClass]="formNueva.modalidad === 'IN_PERSON' ? 'bg-white shadow-sm' : 'text-zinc-500'">Presencial</button>
+        <div class="grid grid-cols-2 gap-2 text-sm font-semibold">
+          <button type="button" (click)="formNueva.modalidad = 'VIDEO'" class="flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 transition"
+            [ngClass]="formNueva.modalidad === 'VIDEO' ? 'border-sky-600 bg-sky-50 text-sky-800 shadow-sm' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'">
+            <i class="ph ph-video-camera text-lg"></i> Virtual · Videollamada
+          </button>
+          <button type="button" (click)="formNueva.modalidad = 'IN_PERSON'" class="flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 transition"
+            [ngClass]="formNueva.modalidad === 'IN_PERSON' ? 'border-teal-600 bg-teal-50 text-teal-800 shadow-sm' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'">
+            <i class="ph ph-buildings text-lg"></i> Presencial · Consultorio
+          </button>
         </div>
         <div class="mt-3">
           <label for="n-motivo" class="mb-1 block text-xs font-semibold text-zinc-500">Motivo (opcional)</label>
