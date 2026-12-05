@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Cliente, Nota, ServiceclientesService } from 'src/app/services/serviceclientes.service';
 import { opcionesCliente, principalDe } from 'src/app/utils/tipos';
@@ -16,7 +16,11 @@ export class NotasComponent implements OnInit, OnDestroy {
   public clientes: Cliente[] = []
   public clienteFiltro: string | null = null
   public verFiltro = false
+  public notaAbierta: Nota | null = null
   private sub?: Subscription
+
+  @HostListener('document:keydown.escape')
+  cerrarNota() { this.notaAbierta = null }
 
   constructor(private service: ServiceclientesService, private toast: ToastService) { }
 

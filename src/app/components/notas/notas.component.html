@@ -42,6 +42,36 @@
 
 <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
   <div *ngFor="let n of filtradas; let i = index" class="animate-fade-up" [style.animation-delay.ms]="(i < 8 ? i : 8) * 45">
-    <app-tarjeta-nota [nota]="n" [mostrarCliente]="true"></app-tarjeta-nota>
+    <app-tarjeta-nota [nota]="n" [mostrarCliente]="true" (verCompleta)="notaAbierta = $event"></app-tarjeta-nota>
+  </div>
+</div>
+
+<!-- Modal para leer una sola nota completa sin alterar las demás -->
+<div *ngIf="notaAbierta as n" class="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Nota completa">
+  <div class="fixed inset-0 bg-zinc-900/45 backdrop-blur-[1px]" (click)="notaAbierta = null"></div>
+  <div class="relative z-10 flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+    <div class="flex items-center justify-between gap-3 border-b border-zinc-100 px-6 py-4">
+      <div class="min-w-0">
+        <p class="truncate text-sm font-bold text-zinc-900">{{ n.cliente_grupo || (n.cliente_nombre + ' ' + n.cliente_apellido) }}</p>
+        <p class="text-xs text-zinc-400">{{ n.fecha_creacion | date: 'dd/MM/yyyy · h:mm a' }}</p>
+      </div>
+      <button type="button" (click)="notaAbierta = null" aria-label="Cerrar"
+        class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700">
+        <i class="ph ph-x text-lg"></i>
+      </button>
+    </div>
+    <div class="overflow-y-auto px-6 py-5">
+      <p class="whitespace-pre-line text-sm leading-relaxed text-zinc-700">{{ n.texto }}</p>
+    </div>
+    <div class="flex items-center justify-between gap-3 border-t border-zinc-100 px-6 py-3.5">
+      <a [routerLink]="['/clientes', n.idexpediente]" (click)="notaAbierta = null"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 transition hover:text-brand-800">
+        <i class="ph ph-user"></i> Ver perfil del cliente <i class="ph ph-arrow-right"></i>
+      </a>
+      <button type="button" (click)="notaAbierta = null"
+        class="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50">
+        Cerrar
+      </button>
+    </div>
   </div>
 </div>

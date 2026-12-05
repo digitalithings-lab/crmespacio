@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Nota, ServiceclientesService } from 'src/app/services/serviceclientes.service';
 import { ToastService } from 'src/app/services/toast.service';
 
@@ -17,11 +17,11 @@ export class TarjetaNotaComponent {
   @Input() nota!: Nota
   @Input() mostrarCliente = false
   @Input() compacta = false
+  @Output() verCompleta = new EventEmitter<Nota>()
 
   public editando = false
   public confirmandoEliminar = false
   public guardando = false
-  public expandida = false
   public textoEdit = ''
   public fechaEdit = ''
 
