@@ -21,8 +21,14 @@ export class TarjetaNotaComponent {
   public editando = false
   public confirmandoEliminar = false
   public guardando = false
+  public expandida = false
   public textoEdit = ''
   public fechaEdit = ''
+
+  get esLarga(): boolean {
+    const t = this.nota?.texto ?? ''
+    return t.length > 220 || t.split('\n').length > 5
+  }
 
   constructor(private service: ServiceclientesService, private toast: ToastService) { }
 
