@@ -2,7 +2,7 @@ import { Component, HostListener, OnInit } from '@angular/core';
 import { of, switchMap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Cliente, ServiceclientesService } from 'src/app/services/serviceclientes.service';
-import { claseEstado, claseTipo, detalleEstado, ESTADOS, etiquetaEstado, etiquetaTipo, nombreGrupo, TIPOS } from 'src/app/utils/tipos';
+import { claseEstado, claseRecurrencia, claseTipo, detalleEstado, ESTADOS, etiquetaEstado, etiquetaRecurrencia, etiquetaTipo, nombreGrupo, RECURRENCIAS, TIPOS } from 'src/app/utils/tipos';
 import { ToastService } from 'src/app/services/toast.service';
 
 // Una fila de la tabla: un cliente, o una pareja (dos clientes con el mismo idgrupo)
@@ -25,8 +25,10 @@ export class ClientesComponent implements OnInit {
   public busqueda = ''
   public filtroTipo = ''
   public filtroEstado = ''
+  public filtroRecurrencia = ''
   public estados = ESTADOS
   public tipos = TIPOS
+  public recurrencias = RECURRENCIAS
 
   // Formulario
   public nombre = ''
@@ -36,6 +38,7 @@ export class ClientesComponent implements OnInit {
   public telefono = ''
   public edad: number | null = null
   public tipo = 'individual'
+  public recurrencia = ''
 
   // Datos de la pareja (solo cuando el tipo es pareja)
   public pNombre = ''
@@ -99,6 +102,7 @@ export class ClientesComponent implements OnInit {
     return this.filas.filter(f =>
       (!this.filtroTipo || f.principal.tipo === this.filtroTipo) &&
       (!this.filtroEstado || f.principal.estado === this.filtroEstado) &&
+      (!this.filtroRecurrencia || (this.filtroRecurrencia === 'ninguna' ? !f.principal.recurrencia : f.principal.recurrencia === this.filtroRecurrencia)) &&
       (!q || f.integrantes.some(c => `${c.nombre} ${c.apellido} ${c.correo} ${c.cedula}`.toLowerCase().includes(q)))
     )
   }
@@ -118,6 +122,8 @@ export class ClientesComponent implements OnInit {
 
   claseTipo(tipo: string) { return claseTipo(tipo) }
   etiquetaTipo(tipo: string) { return etiquetaTipo(tipo) }
+  claseRecurrencia(r?: string | null) { return claseRecurrencia(r) }
+  etiquetaRecurrencia(r?: string | null) { return etiquetaRecurrencia(r) }
 
   ver(f: Fila) {
     this.router.navigate(['/clientes', f.principal.idexpediente])
@@ -142,6 +148,7 @@ export class ClientesComponent implements OnInit {
       telefono: this.telefono.trim(),
       edad: this.edad,
       tipo: this.tipo,
+      recurrencia: this.recurrencia || null,
       idgrupo
     }
     const persona2 = {
@@ -152,6 +159,7 @@ export class ClientesComponent implements OnInit {
       telefono: this.pTelefono.trim(),
       edad: this.pEdad,
       tipo: this.tipo,
+      recurrencia: this.recurrencia || null,
       idgrupo
     }
     this.service.crearCliente(persona1).pipe(
@@ -189,5 +197,6 @@ export class ClientesComponent implements OnInit {
     this.pNombre = this.pApellido = this.pCorreo = this.pCedula = this.pTelefono = ''
     this.pEdad = null
     this.tipo = 'individual'
+    this.recurrencia = ''
   }
 }

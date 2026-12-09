@@ -96,3 +96,25 @@ export function detalleEstado(c: { estado?: string; notas_total?: number; citas_
   if (c.ultima_actividad) partes.push(`última actividad ${new Date(c.ultima_actividad).toLocaleDateString('es')}`)
   return partes.join(' · ')
 }
+
+// ---- Recurrencia de atención del cliente ----
+export const RECURRENCIAS = [
+  { valor: 'semanal', etiqueta: 'Semanal', detalle: 'Cada semana' },
+  { valor: 'quincenal', etiqueta: 'Quincenal', detalle: 'Cada 2 semanas' },
+  { valor: 'mensual', etiqueta: 'Mensual', detalle: 'Cada mes' },
+  { valor: 'esporadica', etiqueta: 'Esporádica', detalle: 'A demanda' },
+]
+
+export function etiquetaRecurrencia(valor?: string | null): string {
+  const r = RECURRENCIAS.find(x => x.valor === (valor ?? '').toLowerCase())
+  return r ? `${r.etiqueta} (${r.detalle.toLowerCase()})` : 'Sin recurrencia'
+}
+
+export function claseRecurrencia(valor?: string | null): string {
+  const v = (valor ?? '').toLowerCase()
+  if (v === 'semanal') return 'bg-violet-50 text-violet-700'
+  if (v === 'quincenal') return 'bg-indigo-50 text-indigo-700'
+  if (v === 'mensual') return 'bg-sky-50 text-sky-700'
+  if (v === 'esporadica') return 'bg-zinc-100 text-zinc-600'
+  return 'bg-zinc-100 text-zinc-400'
+}

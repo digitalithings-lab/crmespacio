@@ -34,6 +34,18 @@
           <button type="button" (click)="cambiandoTipo = false" class="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50">Cancelar</button>
         </span>
         <span *ngIf="cliente.estado" class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseEstado(cliente.estado)" [title]="detalleEstado(cliente)">{{ etiquetaEstado(cliente.estado) }}</span>
+        <span *ngIf="!cambiandoRecurrencia" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseRecurrencia(cliente.recurrencia)">
+          <i class="ph ph-arrows-clockwise text-xs"></i> {{ etiquetaRecurrencia(cliente.recurrencia) }}
+          <button type="button" (click)="abrirCambioRecurrencia()" aria-label="Cambiar la recurrencia del cliente" title="Cambiar recurrencia" class="-mr-1 flex h-5 w-5 items-center justify-center rounded-full transition hover:bg-black/10"><i class="ph ph-pencil-simple text-xs"></i></button>
+        </span>
+        <span *ngIf="cambiandoRecurrencia" class="inline-flex flex-wrap items-center gap-1.5">
+          <select [(ngModel)]="recurrenciaNueva" aria-label="Recurrencia del cliente" class="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs font-semibold text-zinc-700 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20">
+            <option value="">Sin recurrencia</option>
+            <option *ngFor="let r of recurrencias" [value]="r.valor">{{ r.etiqueta }} ({{ r.detalle.toLowerCase() }})</option>
+          </select>
+          <button type="button" (click)="guardarRecurrencia()" [disabled]="guardandoEdicion" class="rounded-lg bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-brand-800 disabled:opacity-60">Guardar</button>
+          <button type="button" (click)="cambiandoRecurrencia = false" class="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50">Cancelar</button>
+        </span>
         <span>Expediente <strong class="font-semibold text-zinc-700">#{{ cliente.idexpediente | slice:0:8 }}</strong></span>
       </div>
     </div>

@@ -14,6 +14,7 @@ export interface Cliente {
   telefono: string
   edad: number
   tipo: string
+  recurrencia?: string | null
   // Pareja: las dos personas comparten idgrupo; integrantes trae a ambas (la primera es la principal)
   idgrupo?: string | null
   integrantes?: Cliente[]

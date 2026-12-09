@@ -285,6 +285,8 @@ export class AgendaComponent implements OnInit {
         if (gente[1]) f.p2 = limpio(gente[1])
         const t = (c.tipo ?? '').toLowerCase()
         f.tipo = gente.length > 1 || t === 'pareja' ? 'COUPLE' : t.startsWith('ni') ? 'CHILD' : 'INDIVIDUAL'
+        if (c.recurrencia === 'semanal') f.repetir = 'weekly'
+        else if (c.recurrencia === 'quincenal') f.repetir = 'biweekly'
       },
       error: () => this.toast.error('No se pudieron cargar los datos del cliente')
     })

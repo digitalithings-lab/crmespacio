@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 import { Archivo, Billetera, Cliente, Cobro, Formulario, Nota, Plantilla, ServiceclientesService } from 'src/app/services/serviceclientes.service';
 import { formatoTamano, iconoArchivo } from 'src/app/utils/archivos';
 import { ServicesalaService } from 'src/app/services/servicesala.service';
-import { claseEstado, claseTipo, TIPOS, detalleEstado, etiquetaEstado, etiquetaTipo, nombreGrupo } from 'src/app/utils/tipos';
+import { claseEstado, claseRecurrencia, claseTipo, RECURRENCIAS, TIPOS, detalleEstado, etiquetaEstado, etiquetaRecurrencia, etiquetaTipo, nombreGrupo } from 'src/app/utils/tipos';
 import { ToastService } from 'src/app/services/toast.service';
 import { BorradorFormulario, modeloDatos } from '../constructor-formulario/constructor-formulario.component';
 
@@ -476,6 +476,8 @@ export class ExpedienteComponent implements OnInit, OnDestroy {
   detalleEstado(c: Cliente) { return detalleEstado(c) }
   claseTipo(tipo: string) { return claseTipo(tipo) }
   etiquetaTipo(tipo: string) { return etiquetaTipo(tipo) }
+  claseRecurrencia(r?: string | null) { return claseRecurrencia(r) }
+  etiquetaRecurrencia(r?: string | null) { return etiquetaRecurrencia(r) }
 
   iniciales(c: Cliente | null = this.cliente) {
     return c ? `${c.nombre?.[0] ?? ''}${c.apellido?.[0] ?? ''}`.toUpperCase() : ''
@@ -494,8 +496,11 @@ export class ExpedienteComponent implements OnInit, OnDestroy {
   public formEdicion = { nombre: '', apellido: '', correo: '', cedula: '', telefono: '', edad: '' as string | number }
   public guardandoEdicion = false
   public tipos = TIPOS
+  public recurrencias = RECURRENCIAS
   public cambiandoTipo = false
   public tipoNuevo = ''
+  public cambiandoRecurrencia = false
+  public recurrenciaNueva = ''
 
   editar(p: Cliente) {
     this.editando = p.idexpediente
@@ -528,6 +533,19 @@ export class ExpedienteComponent implements OnInit, OnDestroy {
     this.service.editarCliente(c.idexpediente, { tipo: this.tipoNuevo }).subscribe({
       next: () => { this.guardandoEdicion = false; this.cambiandoTipo = false; this.toast.success('Tipo de cliente actualizado'); this.cargarCliente() },
       error: (err) => { this.guardandoEdicion = false; this.toast.error(err.error?.message?.trim() || 'No se pudo cambiar el tipo') }
+    })
+  }
+
+  abrirCambioRecurrencia() { this.recurrenciaNueva = this.cliente?.recurrencia ?? ''; this.cambiandoRecurrencia = true }
+
+  guardarRecurrencia() {
+    const c = this.cliente
+    if (!c || this.guardandoEdicion) return
+    if ((this.recurrenciaNueva || null) === (c.recurrencia || null)) { this.cambiandoRecurrencia = false; return }
+    this.guardandoEdicion = true
+    this.service.editarCliente(c.idexpediente, { recurrencia: this.recurrenciaNueva || null }).subscribe({
+      next: () => { this.guardandoEdicion = false; this.cambiandoRecurrencia = false; this.toast.success('Recurrencia actualizada'); this.cargarCliente() },
+      error: (err) => { this.guardandoEdicion = false; this.toast.error(err.error?.message?.trim() || 'No se pudo cambiar la recurrencia') }
     })
   }
 
