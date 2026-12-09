@@ -1,4 +1,5 @@
 import { Component, HostListener, OnInit } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { CitaAgenda, Cliente, Cobro, ServiceclientesService } from 'src/app/services/serviceclientes.service';
 import { claseRecurrencia, claseTipo, etiquetaRecurrencia, etiquetaTipo, opcionesCliente, RECURRENCIAS } from 'src/app/utils/tipos';
 import { ToastService } from 'src/app/services/toast.service';
@@ -147,6 +148,54 @@ export class AgendaComponent implements OnInit {
       .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
   }
 
+  public modalRecurrentes = false
+  public confirmandoGrupo: string | null = null
+
+  get gruposRecurrentesPorConfirmar() {
+    const mapa = new Map<string, CitaAgenda[]>()
+    for (const c of this.citasPorConfirmar) {
+      const clave = c.crmGroupId
+        || this.expediente(c)
+        || c.patient?.idNumber?.trim().toLowerCase()
+        || c.patient?.email?.trim().toLowerCase()
+        || c.patient?.fullName?.trim().toLowerCase()
+        || c.id
+      const lista = mapa.get(clave) ?? []
+      lista.push(c)
+      mapa.set(clave, lista)
+    }
+    return [...mapa.entries()]
+      .filter(([, lista]) => lista.length > 1)
+      .map(([clave, lista]) => ({
+        clave,
+        nombre: this.nombreCita(lista[0]),
+        modalidad: lista[0].modality,
+        tipo: this.tipo(lista[0]),
+        recurrencia: this.recurrencia(lista[0]),
+        citas: lista,
+      }))
+  }
+
+  async confirmarGrupo(g: { clave: string; nombre: string; citas: CitaAgenda[] }) {
+    if (this.confirmandoGrupo) return
+    this.confirmandoGrupo = g.clave
+    let ok = 0
+    let fail = 0
+    for (const c of g.citas) {
+      try {
+        await firstValueFrom(this.service.actuarCita(c.id, { action: 'confirm' }))
+        ok++
+      } catch {
+        fail++
+      }
+    }
+    this.confirmandoGrupo = null
+    if (ok) this.toast.success(`${ok} ${ok === 1 ? 'cita confirmada' : 'citas confirmadas'} para ${g.nombre}`)
+    if (fail) this.toast.error(`No se pudieron confirmar ${fail} citas`)
+    this.cargar()
+    if (this.gruposRecurrentesPorConfirmar.length <= 1 && !fail) this.modalRecurrentes = false
+  }
+
   get fechaSeleccionada(): Date {
     const [y, m, d] = this.seleccionado.split('-').map(Number)
     return new Date(y, m - 1, d)
@@ -166,7 +215,7 @@ export class AgendaComponent implements OnInit {
   }
 
   @HostListener('document:keydown.escape')
-  cerrar() { this.abierta = null; if (!this.creandoCita) this.nueva = false }
+  cerrar() { this.abierta = null; if (!this.creandoCita) this.nueva = false; if (!this.confirmandoGrupo) this.modalRecurrentes = false }
 
   // Se calcula una vez por cita (la cita se reemplaza al recargar la agenda): así la lista es estable entre ciclos
   private cachePersonas = new WeakMap<CitaAgenda, any[]>()
