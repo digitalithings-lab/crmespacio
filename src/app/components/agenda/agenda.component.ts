@@ -446,13 +446,29 @@ export class AgendaComponent implements OnInit {
   recurrencia(c: CitaAgenda): string | null {
     const guardada = (c.cliente1 ?? c.cliente2)?.recurrencia
     if (guardada) return guardada
-    if (!c.crmGroupId) return null
-    const serie = this.citas
-      .filter(x => x.crmGroupId === c.crmGroupId && x.status !== 'CANCELLED')
+    // Detectar recurrencia también en citas no confirmadas (por serie crmGroupId o por mismo paciente en la agenda)
+    const ced = c.patient?.idNumber?.trim().toLowerCase()
+    const mail = c.patient?.email?.trim().toLowerCase()
+    const nom = c.patient?.fullName?.trim().toLowerCase()
+    const esMismo = (x: CitaAgenda) => {
+      if (c.crmGroupId && x.crmGroupId === c.crmGroupId) return true
+      if (ced && x.patient?.idNumber?.trim().toLowerCase() === ced) return true
+      if (mail && x.patient?.email?.trim().toLowerCase() === mail) return true
+      return !!nom && x.patient?.fullName?.trim().toLowerCase() === nom
+    }
+    const fechas = this.citas
+      .filter(x => x.status !== 'CANCELLED' && esMismo(x))
       .map(x => new Date(x.startsAt).getTime())
       .sort((a, b) => a - b)
-    if (serie.length < 2) return null
-    const dias = Math.round((serie[1] - serie[0]) / 86_400_000)
+    if (fechas.length < 2) return null
+    const actual = new Date(c.startsAt).getTime()
+    const diffs = fechas
+      .filter(t => t !== actual)
+      .map(t => Math.round(Math.abs(t - actual) / 86_400_000))
+      .filter(d => d >= 5)
+      .sort((a, b) => a - b)
+    const dias = diffs[0]
+    if (!dias) return null
     if (dias >= 6 && dias <= 8) return 'semanal'
     if (dias >= 13 && dias <= 15) return 'quincenal'
     if (dias >= 27 && dias <= 32) return 'mensual'
