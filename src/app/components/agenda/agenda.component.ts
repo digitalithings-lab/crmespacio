@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CitaAgenda, Cliente, Cobro, ServiceclientesService } from 'src/app/services/serviceclientes.service';
-import { claseTipo, etiquetaTipo, opcionesCliente } from 'src/app/utils/tipos';
+import { claseRecurrencia, claseTipo, etiquetaRecurrencia, etiquetaTipo, opcionesCliente, RECURRENCIAS } from 'src/app/utils/tipos';
 import { ToastService } from 'src/app/services/toast.service';
 
 interface Dia { fecha: Date; clave: string; delMes: boolean; hoy: boolean; citas: CitaAgenda[] }
@@ -157,6 +157,7 @@ export class AgendaComponent implements OnInit {
     this.abierta = c
     this.cancelando = false
     this.editandoEnlace = false
+    this.cambiandoRecurrencia = false
     this.enlaceConfirmacion = ''
     this.motivoCancelacion = ''
     this.pagando = false
@@ -436,6 +437,41 @@ export class AgendaComponent implements OnInit {
   tipo(c: CitaAgenda) { return c.clientType === 'COUPLE' ? 'pareja' : c.clientType === 'CHILD' ? 'niños/adolescentes' : 'individual' }
   claseTipo(t: string) { return claseTipo(t) }
   etiquetaTipo(t: string) { return etiquetaTipo(t) }
+
+  public recurrencias = RECURRENCIAS
+  public cambiandoRecurrencia = false
+  public recurrenciaNueva = ''
+  public guardandoRecurrencia = false
+
+  recurrencia(c: CitaAgenda): string | null { return (c.cliente1 ?? c.cliente2)?.recurrencia ?? null }
+  claseRecurrencia(r?: string | null) { return claseRecurrencia(r) }
+  etiquetaRecurrencia(r?: string | null) { return etiquetaRecurrencia(r) }
+
+  abrirCambioRecurrencia(c: CitaAgenda) {
+    this.recurrenciaNueva = this.recurrencia(c) ?? ''
+    this.cambiandoRecurrencia = true
+  }
+
+  guardarRecurrencia(c: CitaAgenda) {
+    const exp = this.expediente(c)
+    if (!exp || this.guardandoRecurrencia) return
+    const valor = this.recurrenciaNueva || null
+    if (valor === (this.recurrencia(c) ?? null)) { this.cambiandoRecurrencia = false; return }
+    this.guardandoRecurrencia = true
+    this.service.editarCliente(exp, { recurrencia: valor }).subscribe({
+      next: () => {
+        this.guardandoRecurrencia = false
+        this.cambiandoRecurrencia = false
+        if (c.cliente1) c.cliente1.recurrencia = valor
+        if (c.cliente2) c.cliente2.recurrencia = valor
+        this.toast.success('Recurrencia actualizada')
+      },
+      error: (err) => {
+        this.guardandoRecurrencia = false
+        this.toast.error(err.error?.message?.trim() || 'No se pudo cambiar la recurrencia')
+      }
+    })
+  }
 
   modalidadInfo(m?: string | null) {
     if (m === 'IN_PERSON') {
