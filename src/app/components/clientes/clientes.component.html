@@ -39,7 +39,7 @@
           <th scope="col" class="hidden px-6 py-3 font-semibold lg:table-cell">Teléfono</th>
           <th scope="col" class="hidden px-6 py-3 font-semibold sm:table-cell">Edad</th>
           <th scope="col" class="px-6 py-3 font-semibold">Tipo</th>
-          <th scope="col" class="hidden px-6 py-3 font-semibold xl:table-cell">Recurrencia</th>
+          <th scope="col" class="hidden px-6 py-3 font-semibold lg:table-cell">Recurrencia</th>
           <th scope="col" class="px-6 py-3 font-semibold">Estado</th>
           <th scope="col" class="px-6 py-3"><span class="sr-only">Abrir expediente</span></th>
         </tr>
@@ -52,7 +52,7 @@
           <td class="hidden px-6 py-4 lg:table-cell"><div class="h-3.5 w-24 rounded bg-zinc-200"></div></td>
           <td class="hidden px-6 py-4 sm:table-cell"><div class="h-3.5 w-8 rounded bg-zinc-200"></div></td>
           <td class="px-6 py-4"><div class="h-6 w-20 rounded-full bg-zinc-200"></div></td>
-          <td class="hidden px-6 py-4 xl:table-cell"><div class="h-6 w-24 rounded-full bg-zinc-200"></div></td>
+          <td class="hidden px-6 py-4 lg:table-cell"><div class="h-6 w-24 rounded-full bg-zinc-200"></div></td>
           <td class="px-6 py-4"><div class="h-6 w-20 rounded-full bg-zinc-200"></div></td>
           <td class="px-6 py-4"><div class="ml-auto h-8 w-8 rounded-lg bg-zinc-100"></div></td>
         </tr>
@@ -77,7 +77,7 @@
           <td class="hidden px-6 py-4 text-zinc-600 lg:table-cell">{{ f.principal.telefono }}</td>
           <td class="hidden px-6 py-4 text-zinc-600 sm:table-cell">{{ f.principal.edad }}</td>
           <td class="px-6 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseTipo(f.principal.tipo)">{{ etiquetaTipo(f.principal.tipo) }}</span></td>
-          <td class="hidden px-6 py-4 xl:table-cell"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseRecurrencia(f.principal.recurrencia)">{{ etiquetaRecurrencia(f.principal.recurrencia) }}</span></td>
+          <td class="hidden px-6 py-4 lg:table-cell"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseRecurrencia(f.principal.recurrencia)">{{ etiquetaRecurrencia(f.principal.recurrencia) }}</span></td>
           <td class="px-6 py-4"><span *ngIf="f.principal.estado" class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseEstado(f.principal.estado)" [title]="detalleEstado(f.principal)">{{ etiquetaEstado(f.principal.estado) }}</span></td>
           <td class="px-6 py-4 text-right"><i class="ph ph-caret-right text-lg text-zinc-300 transition group-hover:translate-x-1 group-hover:text-brand-700"></i></td>
         </tr>
