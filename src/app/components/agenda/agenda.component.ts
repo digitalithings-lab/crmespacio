@@ -176,14 +176,14 @@ export class AgendaComponent implements OnInit {
       }))
   }
 
-  async confirmarGrupo(g: { clave: string; nombre: string; citas: CitaAgenda[] }) {
+  async confirmarGrupo(g: { clave: string; nombre: string; recurrencia: string | null; citas: CitaAgenda[] }) {
     if (this.confirmandoGrupo) return
     this.confirmandoGrupo = g.clave
     let ok = 0
     let fail = 0
     for (const c of g.citas) {
       try {
-        await firstValueFrom(this.service.actuarCita(c.id, { action: 'confirm' }))
+        await firstValueFrom(this.service.actuarCita(c.id, { action: 'confirm', recurrencia: g.recurrencia || undefined }))
         ok++
       } catch {
         fail++
@@ -437,7 +437,7 @@ export class AgendaComponent implements OnInit {
   }
 
   confirmarCita(c: CitaAgenda) {
-    this.llamar(c, { action: 'confirm', meetingUrl: this.enlaceConfirmacion.trim() || undefined }, 'Cita confirmada')
+    this.llamar(c, { action: 'confirm', meetingUrl: this.enlaceConfirmacion.trim() || undefined, recurrencia: this.recurrencia(c) || undefined }, 'Cita confirmada')
     this.enlaceConfirmacion = ''
   }
   cancelarCita(c: CitaAgenda) {
