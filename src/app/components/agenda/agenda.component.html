@@ -268,20 +268,29 @@
       </section>
 
       <!-- Acciones de la cita -->
-      <section *ngIf="c.status === 'REQUESTED' || c.status === 'CONFIRMED'" class="rounded-2xl border border-zinc-200 bg-white p-4">
+      <section *ngIf="c.status === 'REQUESTED' || c.status === 'PENDING_PAYMENT' || c.status === 'CONFIRMED' || c.status === 'CANCELLED'" class="rounded-2xl border border-zinc-200 bg-white p-4">
         <h3 class="mb-3 flex items-center gap-2 text-sm font-bold"><i class="ph ph-lightning text-lg text-brand-700"></i> Acciones</h3>
 
         <!-- Solicitada: confirmar -->
-        <div *ngIf="c.status === 'REQUESTED'">
+        <div *ngIf="c.status === 'REQUESTED' || c.status === 'PENDING_PAYMENT'">
           <p class="text-xs text-zinc-500">Al confirmar se registra al cliente (si no existe), se crea el cobro y se le envía el correo de confirmación{{ c.modality === 'VIDEO' ? ' con su enlace de videollamada' : '' }}.</p>
           <div *ngIf="c.modality === 'VIDEO'" class="mt-3">
             <label for="a-enlace" class="mb-1.5 block text-xs font-semibold text-zinc-500">Enlace de la videollamada <span class="font-normal text-zinc-400">(opcional: si lo dejas vacío se crea una sala del CRM)</span></label>
             <input id="a-enlace" name="a-enlace" [(ngModel)]="enlaceConfirmacion" type="url" placeholder="https://…" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm placeholder:text-zinc-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
           </div>
           <div class="mt-3 flex flex-wrap gap-2">
-            <button type="button" (click)="confirmarCita(c)" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60"><i class="ph" [ngClass]="actuando ? 'ph-spinner animate-spin' : 'ph-check-circle'"></i> Confirmar cita</button>
-            <button type="button" (click)="cancelando = !cancelando" class="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95">Rechazar</button>
+            <button *ngIf="c.status === 'REQUESTED'" type="button" (click)="confirmarCita(c)" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60"><i class="ph" [ngClass]="actuando ? 'ph-spinner animate-spin' : 'ph-check-circle'"></i> Confirmar cita</button>
+            <button type="button" (click)="abrirReagendar(c)" class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-100 active:scale-95"><i class="ph ph-calendar-plus"></i> Reagendar</button>
+            <button type="button" (click)="cancelando = !cancelando; reagendando = false" class="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95">Rechazar</button>
           </div>
+        </div>
+
+        <!-- Cancelada: permite reagendar -->
+        <div *ngIf="c.status === 'CANCELLED'" class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-zinc-500">Esta cita fue cancelada, pero puedes volver a programarla en otra fecha.</p>
+          <button type="button" (click)="abrirReagendar(c)" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800 active:scale-95">
+            <i class="ph ph-calendar-plus"></i> Reagendar cita
+          </button>
         </div>
 
         <!-- Confirmada -->
@@ -290,10 +299,53 @@
             <button type="button" (click)="cerrarCita(c, 'complete')" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 active:scale-95 disabled:opacity-60"><i class="ph ph-check-circle"></i> Marcar completada</button>
             <button type="button" (click)="cerrarCita(c, 'no_show')" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:opacity-60"><i class="ph ph-user-minus"></i> No asistió</button>
           </ng-container>
+          <button type="button" (click)="abrirReagendar(c)" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 active:scale-95 disabled:opacity-60"><i class="ph ph-calendar-plus"></i> Reagendar</button>
           <button type="button" (click)="reenviarConfirmacion(c)" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:opacity-60"><i class="ph ph-paper-plane-tilt"></i> Reenviar confirmación</button>
           <button *ngIf="c.modality === 'VIDEO'" type="button" (click)="abrirEdicionEnlace(c)" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95"><i class="ph ph-link"></i> Cambiar enlace</button>
           <button type="button" (click)="reintentarRegistro(c)" [disabled]="actuando" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:opacity-60"><i class="ph ph-arrows-clockwise"></i> Reintentar registro</button>
-          <button type="button" (click)="cancelando = !cancelando" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">Cancelar cita</button>
+          <button type="button" (click)="cancelando = !cancelando; reagendando = false" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">Cancelar cita</button>
+        </div>
+
+        <!-- Panel para reagendar -->
+        <div *ngIf="reagendando" class="animate-fade-up mt-4 rounded-xl border border-brand-200 bg-brand-50/40 p-3.5">
+          <p class="text-xs font-bold text-brand-900">Nueva fecha y hora</p>
+          <div class="mt-2.5">
+            <label for="r-fecha" class="mb-1 block text-xs font-semibold text-zinc-600">Fecha</label>
+            <input id="r-fecha" name="r-fecha" [(ngModel)]="formReagendar.fecha" (ngModelChange)="cargarSlotsReagendar()" type="date"
+              class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10 sm:w-56" />
+          </div>
+          <div *ngIf="!formReagendar.fuera" class="mt-3">
+            <p *ngIf="cargandoSlotsReagendar" class="text-xs text-zinc-500"><i class="ph ph-spinner animate-spin"></i> Buscando horas libres…</p>
+            <p *ngIf="!cargandoSlotsReagendar && formReagendar.fecha && slotsReagendar.length === 0" class="text-xs text-zinc-500">No hay horas libres ese día. Prueba otra fecha o marca "Fuera del horario de atención".</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button *ngFor="let s of slotsReagendar" type="button" (click)="formReagendar.slot = s.startsAt"
+                class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition active:scale-95"
+                [ngClass]="formReagendar.slot === s.startsAt ? 'border-brand-700 bg-brand-700 text-white' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'">
+                {{ s.startsAt | date: 'h:mm a' }}
+              </button>
+            </div>
+          </div>
+          <div *ngIf="formReagendar.fuera" class="mt-3">
+            <label for="r-hora" class="mb-1 block text-xs font-semibold text-zinc-600">Hora</label>
+            <input id="r-hora" name="r-hora" [(ngModel)]="formReagendar.hora" type="time"
+              class="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
+          </div>
+          <label class="mt-3 flex items-center gap-2 text-xs text-zinc-700">
+            <input name="r-fuera" [(ngModel)]="formReagendar.fuera" (ngModelChange)="cargarSlotsReagendar()" type="checkbox" class="h-4 w-4 rounded border-zinc-300 text-brand-700 focus:ring-brand-600" />
+            Fuera del horario de atención (elegir la hora a mano)
+          </label>
+          <label class="mt-2 flex items-center gap-2 text-xs text-zinc-700">
+            <input name="r-confirmar" [(ngModel)]="formReagendar.confirmar" type="checkbox" class="h-4 w-4 rounded border-zinc-300 text-brand-700 focus:ring-brand-600" />
+            Confirmar de una vez (envía correo con la nueva fecha)
+          </label>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button type="button" (click)="reagendarCita(c)" [disabled]="actuando"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-800 active:scale-95 disabled:opacity-60">
+              <i class="ph" [ngClass]="actuando ? 'ph-spinner animate-spin' : 'ph-check'"></i>
+              {{ actuando ? 'Reagendando…' : 'Guardar nueva fecha' }}
+            </button>
+            <button type="button" (click)="reagendando = false" [disabled]="actuando" class="rounded-lg px-3 py-2 text-xs font-semibold text-zinc-600 hover:text-zinc-900">Cancelar</button>
+          </div>
         </div>
 
         <div *ngIf="editandoEnlace" class="animate-fade-up mt-3 flex gap-2">

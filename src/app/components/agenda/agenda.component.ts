@@ -206,6 +206,7 @@ export class AgendaComponent implements OnInit {
     this.abierta = c
     this.cancelando = false
     this.editandoEnlace = false
+    this.reagendando = false
     this.cambiandoRecurrencia = false
     this.enlaceConfirmacion = ''
     this.motivoCancelacion = ''
@@ -451,6 +452,74 @@ export class AgendaComponent implements OnInit {
   reintentarRegistro(c: CitaAgenda) { this.llamar(c, { action: 'sync' }, 'Cliente y cobro listos') }
   abrirEdicionEnlace(c: CitaAgenda) { this.editandoEnlace = true; this.enlaceEdicion = c.meetingUrl ?? '' }
   guardarEnlace(c: CitaAgenda) { this.llamar(c, { action: 'update', meetingUrl: this.enlaceEdicion.trim() }, 'Enlace guardado') }
+
+  // ---- Reagendar / Reprogramar citas (confirmadas, sin confirmar o canceladas) ----
+  public reagendando = false
+  public cargandoSlotsReagendar = false
+  public slotsReagendar: { startsAt: string; label: string }[] = []
+  public formReagendar = { fecha: '', hora: '', fuera: false, slot: '', confirmar: true }
+
+  abrirReagendar(c: CitaAgenda) {
+    this.cancelando = false
+    this.editandoEnlace = false
+    const hoy = clave(new Date())
+    const orig = clave(new Date(c.startsAt))
+    this.formReagendar = {
+      fecha: orig >= hoy ? orig : hoy,
+      hora: '',
+      fuera: false,
+      slot: '',
+      confirmar: c.status === 'CONFIRMED',
+    }
+    this.reagendando = true
+    this.cargarSlotsReagendar()
+  }
+
+  cargarSlotsReagendar() {
+    const f = this.formReagendar
+    f.slot = ''
+    if (!f.fecha || f.fuera) { this.slotsReagendar = []; return }
+    this.cargandoSlotsReagendar = true
+    this.service.horariosLibres(f.fecha, 1).subscribe({
+      next: (r) => { this.slotsReagendar = r.data?.days?.[0]?.slots ?? []; this.cargandoSlotsReagendar = false },
+      error: () => { this.slotsReagendar = []; this.cargandoSlotsReagendar = false }
+    })
+  }
+
+  reagendarCita(c: CitaAgenda) {
+    if (this.actuando) return
+    const f = this.formReagendar
+    let startsAt = ''
+    if (f.fuera) {
+      if (!f.fecha || !f.hora) return this.toast.error('Elige la nueva fecha y hora')
+      startsAt = new Date(`${f.fecha}T${f.hora}`).toISOString()
+    } else {
+      if (!f.slot) return this.toast.error('Elige una hora libre o marca "Fuera del horario de atención"')
+      startsAt = f.slot
+    }
+    this.actuando = true
+    this.service.actuarCita(c.id, {
+      action: 'reschedule',
+      startsAt,
+      fueraDeHorario: f.fuera,
+      confirmar: f.confirmar,
+    }).subscribe({
+      next: (resp) => {
+        this.actuando = false
+        this.reagendando = false
+        this.seleccionado = clave(new Date(startsAt))
+        this.abierta = null
+        this.toast.success('Cita reagendada')
+        if (resp.cobro === 'creado') this.toast.success('Cobro de la cita creado en la billetera')
+        this.avisoCorreoCita(resp.correo)
+        this.cargar()
+      },
+      error: (err) => {
+        this.actuando = false
+        this.toast.error(err.error?.message?.trim() || 'No se pudo reagendar la cita')
+      }
+    })
+  }
 
   // ---- Registrar en el CRM a quien aún no está ----
   faltanEnCrm(c: CitaAgenda): boolean { return this.personas(c).some(p => !p.enCrm) }
