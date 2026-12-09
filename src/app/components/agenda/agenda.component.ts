@@ -443,7 +443,21 @@ export class AgendaComponent implements OnInit {
   public recurrenciaNueva = ''
   public guardandoRecurrencia = false
 
-  recurrencia(c: CitaAgenda): string | null { return (c.cliente1 ?? c.cliente2)?.recurrencia ?? null }
+  recurrencia(c: CitaAgenda): string | null {
+    const guardada = (c.cliente1 ?? c.cliente2)?.recurrencia
+    if (guardada) return guardada
+    if (!c.crmGroupId) return null
+    const serie = this.citas
+      .filter(x => x.crmGroupId === c.crmGroupId && x.status !== 'CANCELLED')
+      .map(x => new Date(x.startsAt).getTime())
+      .sort((a, b) => a - b)
+    if (serie.length < 2) return null
+    const dias = Math.round((serie[1] - serie[0]) / 86_400_000)
+    if (dias >= 6 && dias <= 8) return 'semanal'
+    if (dias >= 13 && dias <= 15) return 'quincenal'
+    if (dias >= 27 && dias <= 32) return 'mensual'
+    return null
+  }
   claseRecurrencia(r?: string | null) { return claseRecurrencia(r) }
   etiquetaRecurrencia(r?: string | null) { return etiquetaRecurrencia(r) }
 

@@ -69,7 +69,7 @@
                 <i class="ph text-sm" [ngClass]="modalidadInfo(c.modality).icono"></i> {{ modalidadInfo(c.modality).texto }}
               </span>
               <span class="rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
-              <span *ngIf="expediente(c)" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="claseRecurrencia(recurrencia(c))">
+              <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold" [ngClass]="claseRecurrencia(recurrencia(c))">
                 <i class="ph ph-arrows-clockwise text-xs"></i> {{ etiquetaRecurrencia(recurrencia(c)) }}
               </span>
               <span *ngIf="c.cobro" class="inline-flex items-center gap-1 font-semibold" [ngClass]="c.cobro.estado === 'pagado' ? 'text-emerald-700' : 'text-amber-700'">
@@ -172,6 +172,9 @@
             <i class="ph text-sm" [ngClass]="modalidadInfo(c.modality).icono"></i> {{ modalidadInfo(c.modality).texto }}
           </span>
           <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="claseTipo(tipo(c))">{{ etiquetaTipo(tipo(c)) }}</span>
+          <span *ngIf="!expediente(c) && recurrencia(c) as rec" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="claseRecurrencia(rec)">
+            <i class="ph ph-arrows-clockwise text-xs"></i> {{ etiquetaRecurrencia(rec) }}
+          </span>
           <ng-container *ngIf="expediente(c)">
             <span *ngIf="!cambiandoRecurrencia" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="claseRecurrencia(recurrencia(c))">
               <i class="ph ph-arrows-clockwise text-xs"></i> {{ etiquetaRecurrencia(recurrencia(c)) }}
