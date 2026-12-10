@@ -28,7 +28,7 @@ export class AgendaAjustesComponent implements OnInit {
   public guardandoConfig = false
   public guardandoHorarios = false
   public creandoBloqueo = false
-  public bloqueo = { inicia: '', termina: '', motivo: '' }
+  public bloqueo = { todoElDia: true, diaInicio: '', diaFin: '', inicia: '', termina: '', motivo: '' }
 
   constructor(private service: ServiceclientesService, private toast: ToastService) { }
 
@@ -85,11 +85,23 @@ export class AgendaAjustesComponent implements OnInit {
 
   crearBloqueo() {
     const b = this.bloqueo
-    if (!b.inicia || !b.termina) return this.toast.error('Elige cuándo empieza y cuándo termina el bloqueo')
+    let iniciaIso = ''
+    let terminaIso = ''
+    if (b.todoElDia) {
+      if (!b.diaInicio) return this.toast.error('Elige el día que quieres bloquear')
+      const fin = b.diaFin || b.diaInicio
+      if (fin < b.diaInicio) return this.toast.error('La fecha final debe ser igual o posterior a la inicial')
+      iniciaIso = new Date(`${b.diaInicio}T00:00:00`).toISOString()
+      terminaIso = new Date(`${fin}T23:59:59`).toISOString()
+    } else {
+      if (!b.inicia || !b.termina) return this.toast.error('Elige cuándo empieza y cuándo termina el bloqueo')
+      iniciaIso = new Date(b.inicia).toISOString()
+      terminaIso = new Date(b.termina).toISOString()
+    }
     if (this.creandoBloqueo) return
     this.creandoBloqueo = true
-    this.service.crearBloqueo({ inicia: new Date(b.inicia).toISOString(), termina: new Date(b.termina).toISOString(), motivo: b.motivo }).subscribe({
-      next: (resp) => { this.creandoBloqueo = false; this.bloqueo = { inicia: '', termina: '', motivo: '' }; this.aplicar(resp.data); this.toast.success('Bloqueo creado') },
+    this.service.crearBloqueo({ inicia: iniciaIso, termina: terminaIso, motivo: b.motivo }).subscribe({
+      next: (resp) => { this.creandoBloqueo = false; this.bloqueo = { ...this.bloqueo, diaInicio: '', diaFin: '', inicia: '', termina: '', motivo: '' }; this.aplicar(resp.data); this.toast.success('Bloqueo creado') },
       error: (err) => { this.creandoBloqueo = false; this.toast.error(err.error?.message?.trim() || 'No se pudo crear el bloqueo') }
     })
   }

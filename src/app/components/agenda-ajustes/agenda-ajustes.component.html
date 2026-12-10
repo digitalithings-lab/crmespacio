@@ -71,17 +71,37 @@
 
   <!-- Bloqueos -->
   <section class="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
-    <h2 class="font-bold">Bloqueos (vacaciones, días libres, imprevistos)</h2>
-    <p class="mt-1 text-xs text-zinc-500">En estos periodos nadie puede agendar.</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-bold">Bloqueos (vacaciones, días libres, imprevistos)</h2>
+        <p class="mt-1 text-xs text-zinc-500">En estos periodos nadie puede agendar ni en el CRM ni en tu página web.</p>
+      </div>
+      <div class="inline-flex rounded-xl bg-zinc-100 p-1 text-xs font-semibold">
+        <button type="button" (click)="bloqueo.todoElDia = true" class="rounded-lg px-3 py-1.5 transition" [ngClass]="bloqueo.todoElDia ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'">Días completos</button>
+        <button type="button" (click)="bloqueo.todoElDia = false" class="rounded-lg px-3 py-1.5 transition" [ngClass]="!bloqueo.todoElDia ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'">Por horas</button>
+      </div>
+    </div>
     <form (ngSubmit)="crearBloqueo()" class="mt-4 grid gap-3 sm:grid-cols-3">
-      <div>
-        <label for="b-ini" class="mb-1.5 block text-xs font-semibold text-zinc-500">Desde</label>
-        <input id="b-ini" name="b-ini" [(ngModel)]="bloqueo.inicia" type="datetime-local" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
-      </div>
-      <div>
-        <label for="b-fin" class="mb-1.5 block text-xs font-semibold text-zinc-500">Hasta</label>
-        <input id="b-fin" name="b-fin" [(ngModel)]="bloqueo.termina" type="datetime-local" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
-      </div>
+      <ng-container *ngIf="bloqueo.todoElDia">
+        <div>
+          <label for="b-dini" class="mb-1.5 block text-xs font-semibold text-zinc-500">Día inicio</label>
+          <input id="b-dini" name="b-dini" [(ngModel)]="bloqueo.diaInicio" type="date" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
+        </div>
+        <div>
+          <label for="b-dfin" class="mb-1.5 block text-xs font-semibold text-zinc-500">Día fin <span class="font-normal text-zinc-400">(opcional)</span></label>
+          <input id="b-dfin" name="b-dfin" [(ngModel)]="bloqueo.diaFin" type="date" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
+        </div>
+      </ng-container>
+      <ng-container *ngIf="!bloqueo.todoElDia">
+        <div>
+          <label for="b-ini" class="mb-1.5 block text-xs font-semibold text-zinc-500">Desde</label>
+          <input id="b-ini" name="b-ini" [(ngModel)]="bloqueo.inicia" type="datetime-local" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
+        </div>
+        <div>
+          <label for="b-fin" class="mb-1.5 block text-xs font-semibold text-zinc-500">Hasta</label>
+          <input id="b-fin" name="b-fin" [(ngModel)]="bloqueo.termina" type="datetime-local" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
+        </div>
+      </ng-container>
       <div>
         <label for="b-mot" class="mb-1.5 block text-xs font-semibold text-zinc-500">Motivo (opcional)</label>
         <input id="b-mot" name="b-mot" [(ngModel)]="bloqueo.motivo" type="text" maxlength="200" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10" />
